@@ -27,6 +27,7 @@ class ObjectResult:
     is_new: bool
     visible: bool
     first_seen_time: float
+    last_seen_time: float
     original_box: np.ndarray            # reference coordinates (for evaluation against annotations)
     original_box_image: np.ndarray      # the original position as it appears in the current frame
     last_box_image: np.ndarray          # where it was last seen, in the current frame
@@ -120,6 +121,7 @@ class ScenePipeline:
                 is_new=saved.is_new,
                 visible=saved.visible,
                 first_seen_time=saved.first_seen_time,
+                last_seen_time=saved.last_seen_time,
                 original_box=saved.original_box.copy(),
                 original_box_image=transform_box(saved.original_box, H_inverse),
                 last_box_image=transform_box(saved.last_box, H_inverse),

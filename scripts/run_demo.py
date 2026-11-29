@@ -1,8 +1,9 @@
 '''
 Runs the system on a video (or a webcam) and saves:
-    annotated.mp4   original positions in gray, current boxes colored by state
+    annotated.mp4   the video with ghosts where things used to be, boxes colored by state, and the memory panel
+    summary.png     start vs now side by side, plus the list of every change (made for the slides)
     states.csv      every object's state in every processed frame
-    events.csv      only the moments something changed (what you'd show in a presentation)
+    events.csv      only the moments something changed
 
 Examples:
     python scripts/run_demo.py --video data/videos/classroom_moved.mp4
@@ -21,8 +22,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import cv2
 
-from scene_memory.config import Config, STATE_NAMES, UNCHANGED
-from scene_memory.drawing import chosen_state, draw_frame
+from scene_memory.config import Config, STATE_NAMES
+from scene_memory.drawing import chosen_state
+from scene_memory.memory_view import MemoryView
 from scene_memory.pipeline import build_pipeline
 from scene_memory.video_io import iterate_frames, video_duration
 
@@ -84,37 +86,30 @@ def main():
                          'x1', 'y1', 'x2', 'y2'])
     events_csv.writerow(['time_s', 'object_id', 'class_name', 'event', 'original_box', 'current_box'])
 
-    last_state = {}
-    final_results = None
+    view = MemoryView(args.method)
+    final_frame, final_results = None, None
     n_frames = 0
     start = time.time()
     for frame, time_s, _ in frame_source(args, config):
         result = pipeline.process_frame(frame, time_s)
-        final_results = result
+        final_frame, final_results = frame, result
         n_frames += 1
 
         for obj in result.objects:
-            state = chosen_state(obj, args.method)
             box = obj.current_box_image if obj.current_box_image is not None else obj.last_box_image
             states_csv.writerow(['{:.2f}'.format(time_s), obj.object_id, obj.class_name, int(obj.is_new),
                                  int(obj.visible), STATE_NAMES[obj.rule_state],
                                  STATE_NAMES[obj.gru_state] if obj.gru_state is not None else '',
                                  *['{:.1f}'.format(v) for v in box]])
 
-            # an event is a change of the reported state, plus the moment a new object first appears
-            if obj.object_id not in last_state:
-                if obj.is_new:
-                    events_csv.writerow(['{:.2f}'.format(time_s), obj.object_id, obj.class_name, 'new_object',
-                                         '', [round(v) for v in box]])
-                    print('{:7.2f}s  #{} {} -> new object'.format(time_s, obj.object_id, obj.class_name))
-                last_state[obj.object_id] = UNCHANGED
-            if state != last_state[obj.object_id]:
-                events_csv.writerow(['{:.2f}'.format(time_s), obj.object_id, obj.class_name, STATE_NAMES[state],
-                                     [round(v) for v in obj.original_box_image], [round(v) for v in box]])
-                print('{:7.2f}s  #{} {} -> {}'.format(time_s, obj.object_id, obj.class_name, STATE_NAMES[state]))
-                last_state[obj.object_id] = state
+        for event_time, obj, event in view.update(frame, result):
+            box = obj.current_box_image if obj.current_box_image is not None else obj.last_box_image
+            original = '' if event == 'new_object' else [round(v) for v in obj.original_box_image]
+            events_csv.writerow(['{:.2f}'.format(event_time), obj.object_id, obj.class_name, event, original,
+                                 [round(v) for v in box]])
+            print('{:7.2f}s  #{} {} -> {}'.format(event_time, obj.object_id, obj.class_name, event.replace('_', ' ')))
 
-        drawn = draw_frame(frame, result, args.method)
+        drawn = view.render(frame, result)
         if writer is None:
             height, width = drawn.shape[:2]
             writer = cv2.VideoWriter(os.path.join(args.out_dir, 'annotated.mp4'),
@@ -136,6 +131,8 @@ def main():
     print('\nprocessed {} frames in {:.1f}s ({:.1f} frames/s)'.format(
         n_frames, elapsed, n_frames / max(elapsed, 1e-9)))
     if final_results is not None:
+        # the one picture for the slides / report: start vs now, with every change listed
+        cv2.imwrite(os.path.join(args.out_dir, 'summary.png'), view.summary(final_frame, final_results))
         print('final state of every remembered object:')
         for obj in final_results.objects:
             print('  #{} {}{}: {}'.format(obj.object_id, obj.class_name, ' (new)' if obj.is_new else '',

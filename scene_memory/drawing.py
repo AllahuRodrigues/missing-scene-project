@@ -46,10 +46,17 @@ def draw_frame(frame_bgr, frame_result, method='rules'):
     for result in frame_result.objects:
         state = chosen_state(result, method)
         color = STATE_COLORS[state]
-        name = STATE_NAMES[state]
+        name = STATE_NAMES[state].replace('_', ' ')
         if result.is_new and state == UNCHANGED:
             color, name = NEW_COLOR, 'NEW'
         text = '#{} {} {}'.format(result.object_id, result.class_name, name)
+
+        if state == NOT_VISIBLE:
+            # gone: one red box on the spot where it belonged is the whole story (the demo's ghost sits
+            # in it too); a second box at the last place we glimpsed it just clutters the picture
+            _rectangle(image, result.original_box_image, color, 2)
+            _label(image, text, result.original_box_image, color)
+            continue
 
         # the earlier position is only interesting when something changed
         if state != UNCHANGED:
