@@ -1,8 +1,24 @@
 # Data format
 
-Videos are not committed (too large). Put recordings in `data/videos/` and describe them in two CSV
-files. Boxes are in pixels of the **original** video (the code rescales them), `[x1, y1, x2, y2]` =
-top-left and bottom-right corners. Times are seconds from the start of the clip.
+Videos are not committed (too large). Put recordings in `data/videos/` and label each one with
+
+```bash
+python scripts/label_clips.py --video data/videos/<clip>.mp4 --location <place> --setting indoor --split train
+```
+
+which fills in the CSV files below for you (`--setting` and `--split` only the first time for a location).
+In the video window: a / d step one frame, j / l jump one second, space plays, b draws a box (drag, then
+Enter), t marks the time, q quits without saving. You type the object's name, what it is, and what happens
+to it in the terminal. The clip id is the video's file name, so name files like `library_bag_moved_1.mp4`.
+
+The script writes three files:
+
+- `locations.csv`: location, setting, split, so a location can never end up in two splits
+- `clips.csv` and `objects.csv`, described below
+
+If you'd rather edit the CSVs by hand, here's the format. Boxes are in pixels of the original video (the
+code rescales them), `[x1, y1, x2, y2]` = top-left and bottom-right corners. Times are seconds from the
+start of the clip.
 
 ## `clips.csv`, one row per recording
 

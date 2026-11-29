@@ -99,9 +99,23 @@ Everything lands in `outputs/demo/`: `annotated.mp4`, `summary.png`, `states.csv
 frame), and `events.csv` (just the changes). Add `--no-camera-check` if the camera is definitely fixed, and
 `--method gru --checkpoint outputs/gru/best.pt` to show the GRU's answers instead of the rules.
 
+## Label the clips
+
+One command per recording. It opens the video, asks in the terminal what happens to each object, and
+walks you through marking the boxes and times right on the video.
+
+```bash
+python scripts/label_clips.py --video data/videos/library_bag_moved_1.mp4 --location library --setting indoor --split train
+```
+
+`--setting` and `--split` are only needed the first time you use a location. After that the script
+remembers them, so every clip from one place stays in the same split and the test locations never leak
+into training. Messed something up? Just run it again on the same video, it replaces that clip's labels.
+[data/README.md](data/README.md) has the controls and the full CSV format.
+
 ## Train and evaluate
 
-Label the clips the way [data/README.md](data/README.md) describes, then run these three in order.
+Once the clips are labeled, run these three in order.
 
 ```bash
 python scripts/extract_sequences.py --clips data/clips.csv --objects data/objects.csv --out-dir outputs/sequences
@@ -192,6 +206,7 @@ only show the pipeline works from start to finish.
 | `scene_memory/annotations.py` | reading our labels, ground truth for every frame |
 | `scene_memory/metrics.py` | precision, recall, macro-F1, false alarms, delay |
 | `scripts/run_demo.py` | the demo |
+| `scripts/label_clips.py` | labels a recorded clip, writes the CSVs |
 | `scripts/extract_sequences.py` | runs the tracker over labeled clips once |
 | `scripts/train_gru.py` | trains the GRU |
 | `scripts/evaluate.py` | rules vs GRU on the held-out locations |

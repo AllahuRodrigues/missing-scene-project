@@ -71,7 +71,7 @@ def load_clips(path):
         for row in csv.DictReader(handle):
             video = row['video'].strip()
             if not os.path.isabs(video):
-                video = os.path.join(folder, video)
+                video = os.path.normpath(os.path.join(folder, video))
             clips.append(ClipInfo(row['clip_id'].strip(), video, row['location'].strip(),
                                   row['setting'].strip(), row['split'].strip()))
     return clips
