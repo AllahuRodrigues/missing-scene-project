@@ -154,6 +154,51 @@ def main():
         writer.writerows(object_rows)
     print('wrote {} clips to {}'.format(len(clip_rows), args.out_dir))
 
+    demo_path = os.path.join(args.out_dir, 'videos', 'demo_scene.mp4')
+    make_demo_clip(demo_path)
+    print('wrote the demo clip with every kind of change to {}'.format(demo_path))
+
+
+def make_demo_clip(path, seconds=16.0):
+    '''
+    One clip that shows everything the system does, for trying the demo:
+        0-3 s     cup 1 sits top left
+        3-4.2 s   a "person" walks in front of it (should NOT be reported)
+        6-6.6 s   cup 1 is moved to the bottom right (moved)
+        9 s       cup 2 shows up bottom left (new)
+        12-12.6 s cup 1 slides out of view (not visible about 2 s later)
+    '''
+    base = background(11)
+    cup = cup_image()
+    # mirrored so the second cup does not look exactly like the first one
+    second_cup = cup[:, ::-1].copy()
+    top_left = np.array([20.0, 30.0])
+    bottom_right = np.array([340.0, 270.0])
+    bottom_left = np.array([20.0, 270.0])
+
+    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*'mp4v'), FPS, (WIDTH, HEIGHT))
+    for index in range(int(seconds * FPS)):
+        t = index / FPS
+        frame = base.copy()
+
+        if t < 6.0:
+            position = top_left
+        elif t < 6.6:
+            position = top_left + (t - 6.0) / 0.6 * (bottom_right - top_left)
+        elif t < 12.0:
+            position = bottom_right
+        else:
+            position = bottom_right + min(1.0, (t - 12.0) / 0.6) * np.array([WIDTH - bottom_right[0] + 10, 0])
+        paste(frame, cup, *position)
+
+        if t >= 9.0:
+            paste(frame, second_cup, *bottom_left)
+        if 3.0 <= t < 4.2:
+            x = (t - 3.0) / 1.2 * (PATCH_WIDTH + 200) - 160
+            cv2.rectangle(frame, (int(x), 0), (int(x) + 180, HEIGHT), (70, 70, 80), -1)
+        writer.write(frame)
+    writer.release()
+
 
 if __name__ == '__main__':
     main()

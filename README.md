@@ -75,6 +75,22 @@ python -m pytest -q
 
 The tests use a fake detector, so they run without downloading anything.
 
+## Try it in two minutes
+
+No recording needed. This makes a 16-second test clip where someone walks in front of a cup (nothing
+should be reported), the cup gets moved, a second cup shows up, and then the first one is taken away:
+
+```bash
+python scripts/make_synthetic_clips.py
+```
+
+```bash
+python scripts/run_demo.py --video data/synthetic/videos/demo_scene.mp4
+```
+
+It should print `moved` around 6.4 s, `new object` around 9.2 s, and `not visible` around 14.3 s. Open
+`outputs/demo/annotated.mp4` to watch it and `outputs/demo/summary.png` for the one-picture version.
+
 ## Run the demo
 
 On a video:
