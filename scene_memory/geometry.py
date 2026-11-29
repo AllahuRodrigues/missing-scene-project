@@ -104,7 +104,7 @@ def reprojection_errors(source_points, destination_points, h):
 
 def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations=200, seed=480):
     '''
-    Estimates an affine transform robustly from noisy correspondences and outliers (lecture 11);
+    Estimates an affine transform from noisy matches even when some of them are wrong (lecture 11);
     same loop as my A02 ransac_homography with the affine fit swapped in
 
     Arg(s):

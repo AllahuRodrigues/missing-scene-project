@@ -4,7 +4,7 @@ Videos are not committed (too large). Put recordings in `data/videos/` and descr
 files. Boxes are in pixels of the **original** video (the code rescales them), `[x1, y1, x2, y2]` =
 top-left and bottom-right corners. Times are seconds from the start of the clip.
 
-## `clips.csv` — one row per recording
+## `clips.csv`, one row per recording
 
 | column | meaning |
 |---|---|
@@ -12,9 +12,9 @@ top-left and bottom-right corners. Times are seconds from the start of the clip.
 | `video` | path to the video, relative to this CSV |
 | `location` | one of the 8 campus locations |
 | `setting` | `indoor` or `outdoor` |
-| `split` | `train`, `val`, or `test` — **decided by location**: every clip from a location is in the same split (4 train, 2 val, 2 test locations, each with indoor and outdoor). Test locations are never used for tuning thresholds or picking a checkpoint. |
+| `split` | `train`, `val`, or `test`. The split goes by location, so every clip from one location is in the same split (4 train, 2 val, 2 test locations, each with indoor and outdoor). Test locations are never used for tuning thresholds or picking a checkpoint. |
 
-## `objects.csv` — one row per annotated object
+## `objects.csv`, one row per annotated object
 
 | column | used for | meaning |
 |---|---|---|
@@ -35,7 +35,7 @@ Ground truth per frame, from `scene_memory/annotations.py::label_at`:
 
 | event | before `change_time` | `pickup_time`..`change_time` | after |
 |---|---|---|---|
-| none / occluded | unchanged | — | unchanged |
+| none / occluded | unchanged | n/a | unchanged |
 | moved | unchanged | not graded | moved |
 | removed | unchanged | not graded | not_visible |
 | new | evaluated by the new-object check, not per frame |
