@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# videos and everything the scripts produce are too large for git
+outputs/
+data/videos/
+data/synthetic/
+*.mp4
+*.mov
+*.pt
+*.pkl

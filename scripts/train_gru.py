@@ -1,0 +1,175 @@
+'''
+Trains the GRU change detector on the train-split sequences and keeps the checkpoint with the best
+validation macro-F1 (proposal: "select the checkpoint using validation data"; the test locations are
+never looked at here).
+
+Same recipe as Assignment 03: SGD with momentum, weight decay, cross-entropy loss.
+
+    python scripts/train_gru.py --sequences-dir outputs/sequences --out-dir outputs/gru
+'''
+import argparse
+import csv
+import glob
+import os
+import pickle
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from scene_memory.config import NO_LABEL, STATE_NAMES
+from scene_memory.features import FEATURE_NAMES, NUM_FEATURES
+from scene_memory.gru_model import ChangeGRU, predict_sequence
+from scene_memory.metrics import confusion_matrix, macro_f1
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description='Train the GRU change detector')
+    parser.add_argument('--sequences-dir', default='outputs/sequences')
+    parser.add_argument('--out-dir', default='outputs/gru')
+    parser.add_argument('--epochs', type=int, default=60)
+    parser.add_argument('--batch-size', type=int, default=16)
+    parser.add_argument('--lr', type=float, default=0.05)
+    parser.add_argument('--momentum', type=float, default=0.9)
+    parser.add_argument('--weight-decay', type=float, default=5e-4)
+    parser.add_argument('--hidden-size', type=int, default=32)
+    parser.add_argument('--no-class-weights', action='store_true')
+    parser.add_argument('--seed', type=int, default=480)
+    return parser.parse_args()
+
+
+def load_split(sequences_dir, split):
+    '''
+    Arg(s):
+        sequences_dir : str folder of .pkl files from extract_sequences.py
+        split : str
+    Returns:
+        list[tuple[numpy, numpy]] : (features T x F, labels T) for every object with at least one label
+    '''
+    sequences = []
+    for path in sorted(glob.glob(os.path.join(sequences_dir, '*.pkl'))):
+        with open(path, 'rb') as handle:
+            clip = pickle.load(handle)
+        if clip['split'] != split:
+            continue
+        for obj in clip['objects']:
+            if (obj['labels'] != NO_LABEL).any():
+                sequences.append((obj['features'], obj['labels']))
+    return sequences
+
+
+def make_batch(sequences):
+    '''
+    Pads sequences of different lengths to one tensor
+
+    Arg(s):
+        sequences : list[tuple[numpy, numpy]]
+    Returns:
+        torch.Tensor : B x T_max x F features (zeros after the end)
+        torch.Tensor : B x T_max labels (NO_LABEL after the end)
+    '''
+    max_length = max(len(labels) for _, labels in sequences)
+    features = torch.zeros(len(sequences), max_length, NUM_FEATURES)
+    labels = torch.full((len(sequences), max_length), NO_LABEL, dtype=torch.long)
+    for i, (x, y) in enumerate(sequences):
+        features[i, :len(y)] = torch.from_numpy(x)
+        labels[i, :len(y)] = torch.from_numpy(y)
+    # padding goes at the END: the GRU reads left to right, so the padded steps come after every real
+    # step and can't change the real predictions; their NO_LABEL makes the loss ignore them
+    return features, labels
+
+
+def evaluate(model, sequences, loss_function):
+    if not sequences:
+        return float('nan'), float('nan')
+    model.eval()
+    with torch.no_grad():
+        features, labels = make_batch(sequences)
+        logits, _ = model(features)
+        loss = loss_function(logits.reshape(-1, len(STATE_NAMES)), labels.reshape(-1)).item()
+    y_true, y_pred = [], []
+    for x, y in sequences:
+        y_true.extend(y.tolist())
+        y_pred.extend(predict_sequence(model, x).tolist())
+    return loss, macro_f1(confusion_matrix(y_true, y_pred))
+
+
+def main():
+    args = parse_args()
+    torch.manual_seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+
+    train = load_split(args.sequences_dir, 'train')
+    val = load_split(args.sequences_dir, 'val')
+    if not train:
+        sys.exit('no labeled train sequences found in {}'.format(args.sequences_dir))
+    print('train objects: {}  val objects: {}'.format(len(train), len(val)))
+
+    counts = np.bincount(np.concatenate([y[y != NO_LABEL] for _, y in train]), minlength=len(STATE_NAMES))
+    print('train frames per state: ' + ', '.join('{} {}'.format(n, c) for n, c in zip(STATE_NAMES, counts)))
+
+    # most frames are "unchanged", so without weights the cheapest way to lower the loss is to always
+    # answer unchanged. weighting each state by 1 / its frequency makes every state count equally,
+    # which is also what macro-F1 measures
+    if args.no_class_weights:
+        class_weights = None
+    else:
+        class_weights = torch.tensor(counts.sum() / (len(STATE_NAMES) * np.maximum(counts, 1)),
+                                     dtype=torch.float32)
+    loss_function = nn.CrossEntropyLoss(weight=class_weights, ignore_index=NO_LABEL)
+
+    model = ChangeGRU(NUM_FEATURES, args.hidden_size, len(STATE_NAMES))
+    optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=args.momentum,
+                                weight_decay=args.weight_decay)
+
+    os.makedirs(args.out_dir, exist_ok=True)
+    log_path = os.path.join(args.out_dir, 'training_log.csv')
+    best_path = os.path.join(args.out_dir, 'best.pt')
+    best_f1 = -1.0
+
+    with open(log_path, 'w', newline='') as log_file:
+        log = csv.writer(log_file)
+        log.writerow(['epoch', 'train_loss', 'val_loss', 'val_macro_f1'])
+
+        for epoch in range(1, args.epochs + 1):
+            model.train()
+            # new order every epoch so the batches differ (same reason as shuffling in Assignment 03)
+            order = rng.permutation(len(train))
+            total_loss = 0.0
+            for start in range(0, len(order), args.batch_size):
+                features, labels = make_batch([train[i] for i in order[start:start + args.batch_size]])
+                logits, _ = model(features)
+                loss = loss_function(logits.reshape(-1, len(STATE_NAMES)), labels.reshape(-1))
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                total_loss += loss.item()
+            train_loss = total_loss / int(np.ceil(len(order) / args.batch_size))
+
+            val_loss, val_f1 = evaluate(model, val, loss_function)
+            log.writerow([epoch, '{:.4f}'.format(train_loss), '{:.4f}'.format(val_loss), '{:.4f}'.format(val_f1)])
+
+            # without validation data we can only keep the last epoch
+            score = val_f1 if val else epoch
+            if score > best_f1:
+                best_f1 = score
+                torch.save({'model_state': model.state_dict(), 'input_size': NUM_FEATURES,
+                            'hidden_size': args.hidden_size, 'num_states': len(STATE_NAMES),
+                            'feature_names': FEATURE_NAMES, 'epoch': epoch, 'val_macro_f1': val_f1,
+                            'hyperparameters': vars(args)}, best_path)
+
+            if epoch == 1 or epoch % 10 == 0 or epoch == args.epochs:
+                print('epoch {:3d}  train loss {:.4f}  val loss {:.4f}  val macro-F1 {:.3f}'.format(
+                    epoch, train_loss, val_loss, val_f1))
+
+    checkpoint = torch.load(best_path)
+    print('best checkpoint: epoch {} (val macro-F1 {:.3f}) -> {}'.format(
+        checkpoint['epoch'], checkpoint['val_macro_f1'], best_path))
+    print('training log -> {}'.format(log_path))
+
+
+if __name__ == '__main__':
+    main()
