@@ -19,11 +19,26 @@ def _rectangle(image, box, color, thickness):
     cv2.rectangle(image, (x1, y1), (x2, y2), color, thickness)
 
 
+def text_on_dark(image, text, x, y, color, scale=0.45):
+    '''
+    Writes text on a small dark box so it stays readable on bright and dark backgrounds
+
+    Arg(s):
+        image : numpy[uint8] drawn on in place
+        text : str
+        x, y : int bottom-left corner of the text
+        color : tuple BGR
+        scale : float font size
+    '''
+    # a filled box instead of a thick black outline: with this OpenCV's font a thick and a thin copy of the
+    # same text come out different widths, so an outline smears instead of lining up
+    (width, height), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
+    cv2.rectangle(image, (x - 2, y - height - 3), (x + width + 2, y + baseline), (0, 0, 0), -1)
+    cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, 1, cv2.LINE_AA)
+
+
 def _label(image, text, box, color):
-    x, y = int(box[0]), max(14, int(box[1]) - 4)
-    # dark outline under the colored text so it stays readable on bright and dark backgrounds
-    cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 3, cv2.LINE_AA)
-    cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
+    text_on_dark(image, text, int(box[0]), max(14, int(box[1]) - 4), color)
 
 
 def chosen_state(result, method):
