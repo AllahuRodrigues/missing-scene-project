@@ -1,23 +1,8 @@
 '''
-Labeling helper for our clips. It opens a video, walks you through each object one step at a time, and
-writes data/clips.csv and data/objects.csv in the exact format annotations.py reads (data/README.md).
+Walks through labeling one clip step by step and writes data/clips.csv and data/objects.csv.
+Re-labeling a clip replaces its old rows, so mistakes get fixed by just re-running.
 
     python scripts/label_clips.py --video data/videos/library_bag_moved_1.mp4 --location library --setting indoor --split train
-
---setting and --split are only needed the first time you label a location. They get saved in
-data/locations.csv, so every clip from that location lands in the same split automatically (the proposal
-splits train / val / test by location, and mixing one location across splits would leak the test scenes).
-
-Controls in the video window:
-    a / d      back / forward one frame
-    j / l      back / forward one second
-    space      play / pause
-    b          draw a box on the current frame (drag, then Enter or space to accept, c to cancel)
-    t          mark the current time
-    q          quit this clip without saving
-The object's name, what it is, and what happens to it are typed in the terminal.
-
-Labeling the same clip again replaces its old rows, so mistakes are fixed by just re-running.
 '''
 import argparse
 import csv
@@ -38,8 +23,7 @@ OBJECT_COLUMNS = ['clip_id', 'object_id', 'class_name', 'event', 'pickup_time', 
                   'block_start', 'block_end']
 LOCATION_COLUMNS = ['location', 'setting', 'split']
 
-# each event only needs some of the columns; these are the steps, in the order you'll do them.
-# ('box', column prefix, instruction) or ('time', column, instruction)
+# each event only needs some columns, so it only asks for those, in the order you'd do them
 EVENT_STEPS = {
     'none': [
         ('box', '', 'near the START, press b and drag around the object')],
@@ -71,7 +55,7 @@ class QuitClip(Exception):
 
 
 class VideoFrames:
-    '''Random access to frames, reading forward when possible since seeking in an mp4 is slow.'''
+    '''Random access to frames, reading forward when it can since seeking in an mp4 is slow'''
 
     def __init__(self, path):
         self.capture = cv2.VideoCapture(path)
@@ -112,10 +96,7 @@ def cv2_box(image):
 
 
 class Labeler:
-    '''
-    The step-by-step labeling. Keys, boxes, and typed answers come from functions passed in, so the
-    tests can drive the whole thing without a screen.
-    '''
+    '''Step-by-step labeling, with keys, boxes, and answers passed in so tests can run it without a screen'''
 
     def __init__(self, video_path, read_key=cv2_key, select_box=cv2_box, ask=input, show=True):
         self.frames = VideoFrames(video_path)
@@ -126,7 +107,7 @@ class Labeler:
         self.index = 0
         self.playing = False
         self.scale = 1.0
-        self.done_boxes = []        # boxes already labeled in this clip, drawn so you can see them
+        self.done_boxes = []        # drawn so you can see what's already labeled
 
     def time(self):
         return self.index / self.frames.fps
@@ -197,6 +178,11 @@ class Labeler:
 
     def label_objects(self, clip_id):
         '''
+        Asks for every changed object in the clip and labels it
+
+        Arg(s):
+            clip_id : str
+                id of the clip being labeled
         Returns:
             list[dict] : one objects.csv row per object
         '''
@@ -214,7 +200,7 @@ class Labeler:
             for kind, column, instruction in EVENT_STEPS[event]:
                 print('  -> ' + instruction)
                 if kind == 'box':
-                    # every object's start box is drawn near the start, so jump back there for it
+                    # start boxes are drawn near the start, so jump back there
                     if column == '':
                         self.index = 0
                     box = self.run_step('box', '{}: {}'.format(object_id, instruction))
@@ -234,7 +220,7 @@ class Labeler:
 
 def check_row(row):
     '''
-    Catches the easy mistakes (times in the wrong order) before they turn into wrong ground truth
+    Catches times in the wrong order before they turn into wrong ground truth
 
     Arg(s):
         row : dict an objects.csv row
@@ -266,7 +252,17 @@ def write_rows(path, columns, rows):
 
 def replace_clip_rows(path, columns, clip_id, new_rows):
     '''
-    Writes new_rows for clip_id, dropping whatever that clip had before (so re-labeling fixes mistakes)
+    Writes new_rows for clip_id, dropping whatever that clip had before
+
+    Arg(s):
+        path : str
+            csv file
+        columns : list[str]
+            csv header
+        clip_id : str
+            clip whose rows get replaced
+        new_rows : list[dict]
+            rows to write for it
     '''
     kept = [row for row in read_rows(path) if row['clip_id'] != clip_id]
     write_rows(path, columns, kept + new_rows)
@@ -276,6 +272,15 @@ def location_info(path, location, setting, split):
     '''
     Looks up (or the first time, records) a location's setting and split
 
+    Arg(s):
+        path : str
+            locations.csv
+        location : str
+            location name
+        setting : str
+            indoor or outdoor, only needed the first time
+        split : str
+            train, val, or test, only needed the first time
     Returns:
         tuple[str, str] : setting, split
     '''
@@ -297,14 +302,13 @@ def save_clip(video, location, setting, split, object_rows, data_dir):
     clip_id = os.path.splitext(os.path.basename(video))[0]
     clips_path = os.path.join(data_dir, 'clips.csv')
     objects_path = os.path.join(data_dir, 'objects.csv')
-    # video paths are stored relative to clips.csv, so the data folder can move to another computer
+    # relative to clips.csv so the data folder can move to another computer
     relative_video = os.path.relpath(os.path.abspath(video), os.path.dirname(os.path.abspath(clips_path)))
     replace_clip_rows(clips_path, CLIP_COLUMNS, clip_id, [{
         'clip_id': clip_id, 'video': relative_video, 'location': location, 'setting': setting, 'split': split}])
     replace_clip_rows(objects_path, OBJECT_COLUMNS, clip_id, object_rows)
 
-    # read both files back with the same code the pipeline uses, so a format problem shows up now and
-    # not halfway through extract_sequences.py
+    # read back with the pipeline's own loader so a format problem shows up now, not mid extract_sequences.py
     load_clips(clips_path)
     load_object_annotations(objects_path)
     return clip_id

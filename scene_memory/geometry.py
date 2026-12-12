@@ -1,14 +1,7 @@
 '''
-Point transforms, affine least squares, and RANSAC, taken from my Assignment 02 (Image Alignment and
-Warping) so the camera-motion check uses the methods from lectures 9 and 11 that we implemented ourselves
-instead of a black-box OpenCV call.
-
-Why affine and not a homography: we first used the A02 homography fit (eigenvector of A.T A). On real
-SIFT matches between two frames of a camera that did not move at all (639 matches, all within 2 px of
-each other), fitting it on every match returned a 138-pixel shift. Pixel coordinates in the hundreds put
-entries like x' * x (~10^5) next to entries equal to 1 in A, and forming A.T A squares that imbalance, so
-the smallest eigenvector is mostly rounding error. The affine system only has x, y, and 1 in A, stays
-well-behaved, and a tripod bump or small pan is almost exactly affine anyway.
+Point transforms, affine least squares and RANSAC from my Assignment 02 (lectures 9 and 11), not OpenCV.
+Affine, not homography: on 639 matches from a still camera the A02 homography fit gave a 138 px shift,
+since A.T A mixes x' * x (~10^5) with 1s and its smallest eigenvector ends up as rounding error.
 '''
 import numpy as np
 

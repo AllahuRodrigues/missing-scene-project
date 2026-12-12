@@ -1,13 +1,6 @@
 '''
-How well does each detector find our objects, on locations it never trained on?
-
-For every location L, the detector fine-tuned without L (models/detector_test_L.pt) and the stock COCO detector
-both run on L's labeled frames (data/detector_boxes.csv). We count:
-    recall          labeled boxes that got a detection with IoU >= 0.5 (lecture 14)
-    extra boxes     detections per frame that match no labeled object (junk the memory then has to deal with)
-
-The COCO detector has no "our bottle" class, so for it any carried-object class counts (a bottle called "cup"
-still counts as found). The fine-tuned one has to get the class right.
+Detector recall (IoU >= 0.5, lecture 14) and extra boxes per frame on locations it never trained on.
+Compares the stock COCO detector with the one fine-tuned without that location.
 
     python scripts/evaluate_detector.py
 '''
@@ -39,9 +32,11 @@ def parse_args():
 
 def score(detector, frames, frames_dir, same_class):
     '''
+    Runs one detector on one location's labeled frames
+
     Arg(s):
         frames : dict frame name -> list of (class name, box)
-        same_class : bool whether a detection must have the labeled class to count
+        same_class : bool whether the class has to match, off for COCO since it has no "our bottle" class
     Returns:
         dict : recall per class and overall, extra boxes per frame
     '''

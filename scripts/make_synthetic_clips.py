@@ -1,10 +1,6 @@
 '''
-Makes small fake clips (a coffee cup photo pasted on a wooden table) with matching clips.csv and
-objects.csv, so the whole pipeline (extract -> train -> evaluate -> demo) can be checked end to end
-before the real campus clips are recorded.
-
-These are a SMOKE TEST only. The numbers they produce say nothing about real scenes and must not be
-reported as results.
+Makes small fake clips (a coffee cup photo on a table) to check the whole pipeline end to end.
+Smoke test only, the numbers say nothing about real scenes and don't get reported.
 
     python scripts/make_synthetic_clips.py --out-dir data/synthetic
 '''
@@ -22,14 +18,13 @@ import skimage.data
 
 WIDTH, HEIGHT, FPS, SECONDS = 640, 480, 30, 8.0
 SCENARIOS = ('none', 'moved', 'removed', 'occluded', 'new')
-# one location per split so the smoke test also exercises the "split by location" rule
+# one location per split so the smoke test also covers splitting by location
 LOCATIONS = {'synth_a': 'train', 'synth_b': 'val', 'synth_c': 'test'}
 
 
-# scikit-image's coffee photo, shrunk to 280 px wide. we checked the pretrained detector on it: cropped to
-# just the cup it says "toilet", the whole photo at this size it calls "cup" with 0.86 confidence
+# whole photo at 280 px wide, cropped to just the cup the detector calls it "toilet" instead of "cup"
 PATCH_WIDTH, PATCH_HEIGHT = 280, 187
-# where the cup and saucer sit inside the photo (fractions of its width and height), for the annotation box
+# fractions of the photo so the annotation box is the cup and saucer, not the whole patch
 CUP_IN_PATCH = (70 / 600, 15 / 400, 480 / 600, 390 / 400)
 
 
@@ -39,10 +34,8 @@ def cup_image():
 
 
 def background(seed):
-    # the right edge of the coffee photo is plain wooden table, stretched to fill the frame. the detector
-    # needs a table-like context: on pure noise it did not call the photo a cup at all. fine random noise
-    # on top gives SIFT plenty of keypoints for the camera check, and unlike a tiled texture no pattern
-    # repeats, so each background keypoint has only one true match
+    # table from the photo's edge since on pure noise the detector didn't call it a cup at all
+    # added noise gives SIFT keypoints for the camera check, and no repeating pattern so each has one true match
     rng = np.random.default_rng(seed)
     wood = cv2.cvtColor(skimage.data.coffee()[:, 480:600], cv2.COLOR_RGB2BGR)
     if seed % 2:
@@ -61,7 +54,7 @@ def cup_box(x, y):
 def paste(frame, patch, x, y):
     x, y = int(round(x)), int(round(y))
     h, w = patch.shape[:2]
-    # clip the patch to the frame so an object sliding out of view doesn't crash the slice
+    # clipped so a cup sliding out of view doesn't crash the slice
     x1, y1, x2, y2 = max(x, 0), max(y, 0), min(x + w, WIDTH), min(y + h, HEIGHT)
     if x1 < x2 and y1 < y2:
         frame[y1:y2, x1:x2] = patch[y1 - y:y2 - y, x1 - x:x2 - x]
@@ -69,13 +62,24 @@ def paste(frame, patch, x, y):
 
 def make_clip(path, scenario, seed, pan_pixels):
     '''
+    Writes one fake clip for a scenario
+
+    Arg(s):
+        path : str
+            output video path
+        scenario : str
+            none, moved, removed, occluded, or new
+        seed : int
+            random seed for the background and positions
+        pan_pixels : float
+            how far the camera pans over the clip
     Returns:
         dict : the annotation row for the cup
     '''
     rng = np.random.default_rng(seed)
     base = background(seed)
     cup = cup_image()
-    # start on the left, end on the right, so the moved cup's box never overlaps where it started
+    # left to right so the moved cup's box never overlaps where it started
     start = np.array([rng.uniform(10, 60), rng.uniform(40, 260)])
     end = np.array([rng.uniform(330, 350), rng.uniform(40, 260)])
     pickup, change = 3.0, 3.6
@@ -90,7 +94,6 @@ def make_clip(path, scenario, seed, pan_pixels):
             alpha = min(1.0, (t - pickup) / (change - pickup))
             position = start + alpha * (end - start)
         elif scenario == 'removed' and t >= pickup:
-            # slides off the left edge
             alpha = min(1.0, (t - pickup) / (change - pickup))
             position = start + alpha * np.array([-start[0] - PATCH_WIDTH - 10, 0])
         elif scenario == 'new':
@@ -99,11 +102,11 @@ def make_clip(path, scenario, seed, pan_pixels):
         if visible:
             paste(frame, cup, *position)
         if scenario == 'occluded' and 3.0 <= t < 4.2:
-            # a gray "person" walks across in front of the cup
+            # gray "person" walking in front, should not count as a change
             x = start[0] - 160 + (t - 3.0) / 1.2 * (PATCH_WIDTH + 200)
             cv2.rectangle(frame, (int(x), 0), (int(x) + 180, HEIGHT), (70, 70, 80), -1)
 
-        # a slow camera pan: the whole picture slides, the cup does not move in the world
+        # whole picture slides, the cup doesn't move in the world, so this shouldn't be reported
         shift = pan_pixels * t / SECONDS
         M = np.float32([[1, 0, -shift], [0, 1, 0]])
         writer.write(cv2.warpAffine(frame, M, (WIDTH, HEIGHT), borderMode=cv2.BORDER_REFLECT))
@@ -136,7 +139,7 @@ def main():
         for scenario in SCENARIOS:
             clip_id = '{}_{}'.format(location, scenario)
             video = os.path.join('videos', clip_id + '.mp4')
-            # the test location also has a camera pan, to exercise the camera-motion check
+            # pan only on the test location to exercise the camera-motion check
             pan = 25 if location == 'synth_c' else 0
             row = make_clip(os.path.join(args.out_dir, video), scenario, seed, pan)
             seed += 1
@@ -161,16 +164,17 @@ def main():
 
 def make_demo_clip(path, seconds=16.0):
     '''
-    One clip that shows everything the system does, for trying the demo:
-        0-3 s     cup 1 sits top left
-        3-4.2 s   a "person" walks in front of it (should NOT be reported)
-        6-6.6 s   cup 1 is moved to the bottom right (moved)
-        9 s       cup 2 shows up bottom left (new)
-        12-12.6 s cup 1 slides out of view (not visible about 2 s later)
+    Writes one clip with every kind of change for trying the demo
+
+    Arg(s):
+        path : str
+            output video path
+        seconds : float
+            clip length
     '''
     base = background(11)
     cup = cup_image()
-    # mirrored so the second cup does not look exactly like the first one
+    # mirrored so the second cup doesn't match the first one's features
     second_cup = cup[:, ::-1].copy()
     top_left = np.array([20.0, 30.0])
     bottom_right = np.array([340.0, 270.0])

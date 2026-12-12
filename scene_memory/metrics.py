@@ -1,8 +1,6 @@
 '''
-Evaluation measures from the proposal's Measure of success: precision, recall, and macro-F1 for the three
-states, false change alerts on no-change clips, and the delay between a change and its detection.
-Precision and recall are the same definitions as the classification practice quiz: TP / (TP + FP) and
-TP / (TP + FN).
+Evaluation measures from the proposal: precision, recall, macro-F1, false alerts on no-change clips,
+and detection delay.
 '''
 import numpy as np
 
@@ -11,6 +9,8 @@ from scene_memory.config import NO_LABEL, STATE_NAMES, UNCHANGED
 
 def confusion_matrix(y_true, y_pred, num_states=len(STATE_NAMES)):
     '''
+    Counts truth against prediction over the labeled frames
+
     Arg(s):
         y_true, y_pred : sequences of int states (NO_LABEL entries in y_true are skipped)
     Returns:
@@ -26,6 +26,8 @@ def confusion_matrix(y_true, y_pred, num_states=len(STATE_NAMES)):
 
 def per_state_scores(matrix):
     '''
+    Computes precision, recall, and F1 for each state
+
     Arg(s):
         matrix : numpy[int64] confusion matrix
     Returns:
@@ -53,8 +55,7 @@ def macro_f1(matrix):
     Returns:
         float
     '''
-    # macro (plain average over states) instead of accuracy: "unchanged" is most of the frames, so a
-    # detector that never reports anything would get high accuracy but a low macro-F1
+    # macro instead of accuracy since most frames are unchanged, a detector that never fires would ace accuracy
     scores = [s['f1'] for s in per_state_scores(matrix) if s['support'] > 0]
     return float(np.mean(scores)) if scores else 0.0
 

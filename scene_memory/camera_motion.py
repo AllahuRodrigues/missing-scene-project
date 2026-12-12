@@ -1,12 +1,7 @@
 '''
-Did the camera move since the first frame? Positions are only comparable if the camera stayed put, so
-before saying "the backpack moved" we check the background with SIFT features (lecture 8), match them
-to the first frame, and fit an affine transform with RANSAC (lectures 9 and 11).
-
-A phone on a tripod that gets bumped or panned a little shifts and slightly rotates/scales the whole
-picture, which an affine transform describes (geometry.py explains why we use affine instead of a
-homography). Bigger moves (walking with the camera) break that assumption, which is why a frame with too
-few RANSAC inliers is marked uncertain instead of trusted.
+Checks if the camera moved since the first frame, since positions only compare if it stayed put.
+Background SIFT matches (lecture 8) to the first frame, then an affine fit with RANSAC (lectures 9 and 11).
+A tripod bump is about affine; walking with the camera isn't, so too few inliers marks the frame uncertain.
 '''
 from dataclasses import dataclass
 
@@ -18,12 +13,11 @@ from scene_memory.geometry import ransac_affine, transform_points
 
 @dataclass
 class CameraCheck:
-    # maps points in the current frame to the reference (first) frame, so everything in memory can
-    # live in one coordinate system
+    # current frame -> first frame, so everything in memory lives in one coordinate system
     to_reference: np.ndarray
-    # enough RANSAC inliers to trust the transform
+    # False when there are too few RANSAC inliers to trust the fit
     ok: bool
-    # the camera moved more than the "noise" threshold
+    # only past camera_moved_pixels, below that it's fit noise
     moved: bool
     n_inliers: int
 
@@ -33,14 +27,15 @@ def background_mask(image_shape, object_boxes):
     Mask that lets SIFT look only at the background
 
     Arg(s):
-        image_shape : tuple (height, width)
-        object_boxes : list[numpy[float]] [x1, y1, x2, y2]
+        image_shape : tuple
+            (height, width)
+        object_boxes : list[numpy[float]]
+            [x1, y1, x2, y2] boxes of detected objects
     Returns:
         numpy[uint8] : 255 where keypoints are allowed, 0 inside object boxes
     '''
-    # we are asking "did the camera move?", and the objects are exactly the things that might move on their
-    # own. a textured bag carried across the room has more SIFT matches than a plain wall, so without this
-    # mask RANSAC can pick the bag's motion as the winning consensus and call it camera motion
+    # objects can move on their own, and a carried textured bag has more SIFT matches than a plain wall,
+    # so without the mask RANSAC can pick the bag's motion as the consensus and call it camera motion
     height, width = image_shape
     mask = np.full((height, width), 255, dtype=np.uint8)
     for box in object_boxes:
@@ -55,8 +50,7 @@ class CameraMotionChecker:
     def __init__(self, config):
         self.config = config
         self.sift = cv2.SIFT_create(nfeatures=config.sift_features)
-        # crossCheck keeps a match only if A's best match is B and B's best match is A. it's a cheap
-        # way to throw out many wrong matches before RANSAC has to deal with them
+        # crossCheck keeps only mutual best matches, a cheap way to drop bad ones before RANSAC
         self.matcher = cv2.BFMatcher(cv2.NORM_L2, crossCheck=True)
         self.reference_keypoints = None
         self.reference_descriptors = None
@@ -67,8 +61,10 @@ class CameraMotionChecker:
         Remembers the first frame's background features
 
         Arg(s):
-            frame_bgr : numpy[uint8] H x W x 3
-            object_boxes : list[numpy[float]] detected objects, whose keypoints are left out
+            frame_bgr : numpy[uint8]
+                H x W x 3 frame
+            object_boxes : list[numpy[float]]
+                detected objects, their keypoints are left out
         '''
         gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
         self.reference_keypoints, self.reference_descriptors = self.sift.detectAndCompute(
@@ -82,8 +78,10 @@ class CameraMotionChecker:
         Estimates how the current frame relates to the reference frame
 
         Arg(s):
-            frame_bgr : numpy[uint8] H x W x 3
-            object_boxes : list[numpy[float]] detected objects, whose keypoints are left out
+            frame_bgr : numpy[uint8]
+                H x W x 3 frame
+            object_boxes : list[numpy[float]]
+                detected objects, their keypoints are left out
         Returns:
             CameraCheck
         '''
@@ -91,7 +89,7 @@ class CameraMotionChecker:
         gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
         keypoints, descriptors = self.sift.detectAndCompute(gray, background_mask(gray.shape, object_boxes))
 
-        # a blank wall or a dark frame has almost no SIFT features, nothing to align with
+        # a blank wall or a dark frame has almost no SIFT features to align with
         if descriptors is None or self.reference_descriptors is None or len(keypoints) < 4:
             return CameraCheck(identity, ok=False, moved=False, n_inliers=0)
 
@@ -103,8 +101,7 @@ class CameraMotionChecker:
         reference_points = np.array([self.reference_keypoints[m.trainIdx].pt for m in matches],
                                     dtype=np.float64)
 
-        # matches on objects that moved, or on people walking by, disagree with the background's motion,
-        # so RANSAC treats them as outliers. that is exactly why we use it here
+        # RANSAC because matches on moved objects or passing people disagree with the background and drop out
         transform, inliers = ransac_affine(current_points, reference_points,
                                            threshold=self.config.ransac_threshold,
                                            n_iterations=self.config.ransac_iterations)
@@ -112,7 +109,7 @@ class CameraMotionChecker:
         if n_inliers < self.config.min_inliers:
             return CameraCheck(identity, ok=False, moved=False, n_inliers=n_inliers)
 
-        # how far do the image corners move under the transform? a few pixels is just noise in the fit
+        # corners instead of the matrix entries so the threshold is in pixels, a few px is just fit noise
         corner_shift = np.linalg.norm(transform_points(self.image_corners, transform) - self.image_corners, axis=1)
         if not np.all(np.isfinite(corner_shift)):
             return CameraCheck(identity, ok=False, moved=False, n_inliers=n_inliers)

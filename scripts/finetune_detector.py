@@ -1,18 +1,6 @@
 '''
-Fine-tunes the fast Faster R-CNN on our own objects (backpack, bottle, book), using the boxes from
-scripts/make_detector_labels.py.
-
-Why: on our clips the COCO detector found the labeled object in only 65% of the frames where it sat in plain
-view, and our backpack lying flat almost never ("bench", "bed", or nothing). That was the reason 10 of the
-30 clips failed. This is transfer learning, same idea as Assignment 03: keep what the network learned on COCO
-and retrain the parts that decide what is what.
-
-What gets trained: the backbone (MobileNetV3, the part that finds edges, textures, and parts, lectures 12-13)
-stays frozen. The feature pyramid, the region proposal network, and the box head are trained, and the last
-classification layer is replaced so it outputs our 3 classes + background instead of COCO's 91.
-
-Training only ever uses the locations given, so for the leave-one-location-out test each held-out location
-gets a detector that never saw it:
+Fine-tunes the fast Faster R-CNN on our backpack, bottle, and book (transfer learning like Assignment 03).
+Trains only on the given locations so each held-out location gets a detector that never saw it.
 
     python scripts/finetune_detector.py --train-locations library lounge --out models/detector_test_courtyard.pt
 '''
@@ -42,8 +30,7 @@ def parse_args():
     parser.add_argument('--frames-dir', default='outputs/detector_frames')
     parser.add_argument('--train-locations', nargs='+', required=True)
     parser.add_argument('--out', required=True)
-    # picked before seeing any fine-tuning result: about 1,500 steps of batch 4, a standard SGD recipe for
-    # torchvision detection fine-tuning
+    # standard torchvision fine-tuning recipe, picked before seeing any result
     parser.add_argument('--epochs', type=int, default=12)
     parser.add_argument('--batch-size', type=int, default=4)
     parser.add_argument('--lr', type=float, default=0.01)
@@ -56,6 +43,15 @@ def parse_args():
 
 def load_frames(labels_path, frames_dir, locations):
     '''
+    Loads the labeled boxes for the given locations, grouped by frame
+
+    Arg(s):
+        labels_path : str
+            path to detector_boxes.csv
+        frames_dir : str
+            folder with the saved frames
+        locations : set[str]
+            locations to keep
     Returns:
         list[tuple[str, numpy, numpy]] : (image path, N x 4 boxes, N class ids) for every frame
     '''
@@ -72,8 +68,7 @@ def load_frames(labels_path, frames_dir, locations):
 
 def augment(image, boxes, rng):
     '''
-    Data augmentation (lecture 13): a random left-right flip and a random brightness / contrast change, so the
-    detector doesn't memorize exactly how one room was lit or which side of the table things sat on
+    Random flip and brightness / contrast change (lecture 13)
 
     Arg(s):
         image : torch.Tensor 3 x H x W in [0, 1]
@@ -94,7 +89,7 @@ def augment(image, boxes, rng):
 def build_model():
     model = torchvision.models.detection.fasterrcnn_mobilenet_v3_large_fpn(
         weights=torchvision.models.detection.FasterRCNN_MobileNet_V3_Large_FPN_Weights.DEFAULT)
-    # swap COCO's 91-way classifier (and its box regressor) for one sized to our classes
+    # our 3 classes + background instead of COCO's 91
     in_features = model.roi_heads.box_predictor.cls_score.in_features
     model.roi_heads.box_predictor = FastRCNNPredictor(in_features, len(CATEGORIES))
     # 750 frames is far too few to retrain the backbone without overfitting, so it stays as COCO trained it
@@ -117,7 +112,7 @@ def main():
     model = build_model().to(device)
     parameters = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.SGD(parameters, lr=args.lr, momentum=args.momentum, weight_decay=args.weight_decay)
-    # drop the learning rate 10x for the last third, the usual way detection fine-tuning settles in
+    # 10x lower lr for the last third so the fine-tuning settles in
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=[int(args.epochs * 2 / 3)], gamma=0.1)
 
     images = {path: torch.from_numpy(cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float() / 255.0
@@ -134,8 +129,7 @@ def main():
                 image, box_tensor = augment(images[path], torch.from_numpy(boxes), rng)
                 batch_images.append(image.to(device))
                 targets.append({'boxes': box_tensor.to(device), 'labels': torch.from_numpy(labels).to(device)})
-            # in train mode torchvision's Faster R-CNN returns its losses: RPN objectness + box, and the
-            # head's classification (cross-entropy) + box regression
+            # in train mode it returns the RPN and head losses instead of detections
             losses = model(batch_images, targets)
             loss = sum(losses.values())
             optimizer.zero_grad()

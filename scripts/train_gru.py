@@ -1,9 +1,6 @@
 '''
-Trains the GRU change detector on the train-split sequences and keeps the checkpoint with the best
-validation macro-F1 (proposal: "select the checkpoint using validation data"; the test locations are
-never looked at here).
-
-Same recipe as Assignment 03: SGD with momentum, weight decay, cross-entropy loss.
+Trains the GRU on the train split and keeps the checkpoint with the best val macro-F1, test is never touched.
+Same recipe as Assignment 03, SGD with momentum, weight decay, and cross-entropy.
 
     python scripts/train_gru.py --sequences-dir outputs/sequences --out-dir outputs/gru
 '''
@@ -43,6 +40,8 @@ def parse_args():
 
 def load_split(sequences_dir, split):
     '''
+    Loads every labeled object sequence from one split
+
     Arg(s):
         sequences_dir : str folder of .pkl files from extract_sequences.py
         split : str
@@ -77,8 +76,7 @@ def make_batch(sequences):
     for i, (x, y) in enumerate(sequences):
         features[i, :len(y)] = torch.from_numpy(x)
         labels[i, :len(y)] = torch.from_numpy(y)
-    # padding goes at the END: the GRU reads left to right, so the padded steps come after every real
-    # step and can't change the real predictions; their NO_LABEL makes the loss ignore them
+    # pad at the end so the left to right GRU never sees padding before a real step
     return features, labels
 
 
@@ -115,9 +113,7 @@ def fit(train, val, args, out_dir, verbose=True):
     if verbose:
         print('train frames per state: ' + ', '.join('{} {}'.format(n, c) for n, c in zip(STATE_NAMES, counts)))
 
-    # most frames are "unchanged", so without weights the cheapest way to lower the loss is to always
-    # answer unchanged. weighting each state by 1 / its frequency makes every state count equally,
-    # which is also what macro-F1 measures
+    # 1 / frequency weights, otherwise always saying unchanged is the cheapest way to lower the loss
     if args.no_class_weights:
         class_weights = None
     else:
@@ -140,7 +136,7 @@ def fit(train, val, args, out_dir, verbose=True):
 
         for epoch in range(1, args.epochs + 1):
             model.train()
-            # new order every epoch so the batches differ (same reason as shuffling in Assignment 03)
+            # reshuffle every epoch so the batches differ, same as Assignment 03
             order = rng.permutation(len(train))
             total_loss = 0.0
             for start in range(0, len(order), args.batch_size):
@@ -156,7 +152,7 @@ def fit(train, val, args, out_dir, verbose=True):
             val_loss, val_f1 = evaluate(model, val, loss_function)
             log.writerow([epoch, '{:.4f}'.format(train_loss), '{:.4f}'.format(val_loss), '{:.4f}'.format(val_f1)])
 
-            # without validation data we can only keep the last epoch
+            # no val data means the epoch number wins, so the last epoch is kept
             score = val_f1 if val else epoch
             if score > best_f1:
                 best_f1 = score

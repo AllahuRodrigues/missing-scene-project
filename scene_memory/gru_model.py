@@ -1,15 +1,7 @@
 '''
-The learned change detector. Instead of hand-set thresholds, a gated recurrent unit (GRU) reads each
-object's observations x_1, x_2, ... one frame at a time and keeps a hidden state h_t = GRU(x_t, h_{t-1})
-that summarizes the history (proposal, General approach). A linear layer then turns h_t into scores for
-unchanged / moved / not visible, like the classifier head on top of a CNN in lecture 13.
-
-Why a recurrent network: the rule-based detector only remembers two numbers (how long the object has been
-missing, how many frames it has been far away). The GRU can learn other patterns from data, e.g. that a
-missing object whose last detections had low confidence was probably occluded, not removed.
-
-The GRU is the one part not covered in lecture; it is described in the report's Methodology section
-(Cho et al. 2014). In PyTorch it is used exactly like any other layer.
+Learned change detector: a GRU reads each object's features one frame at a time and a linear head
+scores unchanged / moved / not visible (proposal, General approach).
+The GRU is not from lecture, see the report's Methodology section (Cho et al. 2014).
 '''
 import numpy as np
 import torch
@@ -22,13 +14,14 @@ class ChangeGRU(nn.Module):
 
     def __init__(self, input_size=NUM_FEATURES, hidden_size=32, num_states=3):
         super().__init__()
-        # one layer and a small hidden size: we only have a few hundred object sequences, and a
-        # bigger network would just memorize them (overfitting, lecture 13)
+        # small on purpose, a bigger net would just memorize our few hundred sequences (overfitting, lecture 13)
         self.gru = nn.GRU(input_size, hidden_size, batch_first=True)
         self.classifier = nn.Linear(hidden_size, num_states)
 
     def forward(self, features, hidden=None):
         '''
+        Runs the GRU and the classifier over a batch of sequences
+
         Arg(s):
             features : torch.Tensor B x T x NUM_FEATURES
             hidden : torch.Tensor 1 x B x hidden_size or None (starts at zeros)
@@ -42,6 +35,8 @@ class ChangeGRU(nn.Module):
 
 def load_checkpoint(path):
     '''
+    Loads a trained ChangeGRU
+
     Arg(s):
         path : str checkpoint written by scripts/train_gru.py
     Returns:
@@ -70,8 +65,7 @@ def predict_sequence(model, features):
 
 class GRUChangeDetector:
     '''
-    Frame-by-frame use of the GRU for the live demo: each object keeps its own hidden state, so feeding
-    frames one at a time gives the same answers as running the whole sequence at once.
+    Frame-by-frame GRU for the live demo, one hidden state per object
     '''
 
     def __init__(self, checkpoint_path):
@@ -81,6 +75,8 @@ class GRUChangeDetector:
     @torch.no_grad()
     def update(self, object_id, features):
         '''
+        Feeds one frame of one object through the GRU
+
         Arg(s):
             object_id : int
             features : numpy[float32] NUM_FEATURES

@@ -1,11 +1,13 @@
 '''
-Reading videos (or a webcam for the classroom demo) at the processing frame rate.
+Reading videos (or a webcam for the demo) at the processing frame rate.
 '''
 import cv2
 
 
 def open_capture(source):
     '''
+    Opens a video file or webcam
+
     Arg(s):
         source : str video path, or a digit like '0' for a webcam
     Returns:
@@ -33,7 +35,7 @@ def iterate_frames(source, process_fps, resize_width, time_offset=0.0):
     '''
     capture = open_capture(source)
     fps = capture.get(cv2.CAP_PROP_FPS)
-    # webcams and some phone videos report 0 or nonsense fps; 30 is what phones record at by default
+    # webcams and some phone videos report 0 or nonsense fps, 30 is the phone default
     if not fps or fps <= 0 or fps > 240:
         fps = 30.0
     step = max(1, int(round(fps / process_fps)))
@@ -44,13 +46,13 @@ def iterate_frames(source, process_fps, resize_width, time_offset=0.0):
         if not ok:
             break
         if index % step == 0:
-            # only shrink, never enlarge: enlarging adds pixels but no detail
+            # only shrink, enlarging adds pixels but no detail
             scale = min(1.0, resize_width / frame.shape[1])
             if scale < 1.0:
                 new_size = (int(round(frame.shape[1] * scale)), int(round(frame.shape[0] * scale)))
-                # INTER_AREA averages the pixels being merged, which avoids aliasing when shrinking
+                # INTER_AREA averages the merged pixels, which avoids aliasing when shrinking
                 frame = cv2.resize(frame, new_size, interpolation=cv2.INTER_AREA)
-            # timestamps come from the frame index so they match the annotation times in the video
+            # from the frame index so they match the annotation times
             yield frame, time_offset + index / fps, scale
         index += 1
     capture.release()
@@ -58,6 +60,8 @@ def iterate_frames(source, process_fps, resize_width, time_offset=0.0):
 
 def video_duration(source):
     '''
+    Gets the length of a video
+
     Arg(s):
         source : str video path
     Returns:

@@ -84,7 +84,7 @@ def test_different_looking_object_is_not_matched_far_away():
     memory, rules, config = make()
     for k in range(3):
         step(memory, rules, k * 0.1, [BAG_A], feature_index=0)
-    # a different-looking backpack at B: no overlap and low similarity -> pending, not a match to #0
+    # no overlap and low similarity, so it should wait as pending instead of matching #0
     result = step(memory, rules, 1.0, [BAG_B], feature_index=1)
     assert result[0][0].visible is False
 
@@ -103,7 +103,7 @@ def test_different_name_far_away_is_not_matched():
     memory, rules, _ = make()
     for k in range(3):
         step(memory, rules, k * 0.1, [BAG_A])
-    # looks the same but is somewhere else AND has another name: too weak to call it the same object
+    # same look alone is too weak when both the place and the name are different
     detection = Detection(BAG_B, 'handbag', 0.8)
     objects = memory.update([detection], [detection.box], np.stack([unit_feature(0)]), 0.4)
     assert not objects[0].visible
@@ -145,7 +145,7 @@ def test_missing_clock_pauses_while_a_person_stands_in_the_spot():
         objects[0].covered = True
         state = rules.update(objects[0], 0.3 + k * 0.1)
         assert state == UNCHANGED
-    # they walk away and the bag really isn't there: the clock runs again and it's gone after missing_seconds
+    # once they leave the clock runs again, so the bag is gone after missing_seconds
     t = 5.3
     while t < 5.3 + config.missing_seconds + 0.2:
         objects = memory.update([], [], np.zeros((0, 512)), t)

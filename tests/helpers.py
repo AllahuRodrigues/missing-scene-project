@@ -1,14 +1,11 @@
-'''
-Fake detector and encoder so the tests exercise the real memory / rules / pipeline code without
-downloading pretrained weights.
-'''
+'''Fake detector and encoder so the tests run the real pipeline without downloading weights.'''
 import numpy as np
 
 from scene_memory.detector import Detection
 
 
 class ScriptedDetector:
-    '''Returns a pre-written list of detections for each call, one entry per frame.'''
+    '''Returns a pre-written list of detections per frame'''
 
     def __init__(self, frames):
         self.frames = frames
@@ -21,7 +18,7 @@ class ScriptedDetector:
 
 
 class ClassNameEncoder:
-    '''Every object gets the same unit feature, like a perfect appearance model for one object.'''
+    '''Same unit feature for every object, like a perfect appearance model'''
 
     def encode(self, frame_rgb, boxes):
         features = np.zeros((len(boxes), 512), dtype=np.float32)
@@ -36,7 +33,7 @@ def unit_feature(index):
 
 
 def textured_image(height=240, width=320, seed=0):
-    '''Random smoothed noise: lots of SIFT keypoints, like a cluttered room.'''
+    '''Smoothed noise so SIFT finds lots of keypoints, like a cluttered room'''
     import cv2
     rng = np.random.default_rng(seed)
     noise = rng.integers(0, 255, (height // 4, width // 4, 3), dtype=np.uint8)

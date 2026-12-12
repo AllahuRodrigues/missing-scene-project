@@ -28,8 +28,7 @@ def test_camera_shift_is_measured_with_sift_and_ransac():
 
 
 def test_camera_pan_alone_is_not_reported_as_a_move():
-    # the camera pans 30 px right over the clip and the bag stays put in the world, so it slides 30 px
-    # left in the image. without the camera check this would look like the bag moving
+    # bag stays put but slides 30 px in the image, without the camera check that looks like a move
     config = Config(camera_check_every=1, move_threshold=0.2)
     image = textured_image(seed=1)
     bag = np.array([100, 100, 150, 160.])
@@ -49,8 +48,7 @@ def test_camera_pan_alone_is_not_reported_as_a_move():
 
 
 def test_moving_textured_object_is_not_mistaken_for_camera_motion():
-    # a big textured patch moves across a plain-ish background; with its box masked out, the camera check
-    # must still say the camera did not move
+    # the moving patch has most of the keypoints, so its box has to be masked out of the camera check
     config = Config()
     background = (textured_image(seed=2) // 4 + 96).astype(np.uint8)   # low-contrast background
     patch = textured_image(height=120, width=120, seed=3)              # high-contrast "bag"

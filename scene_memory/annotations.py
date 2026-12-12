@@ -1,12 +1,6 @@
 '''
-Reading our clip annotations and turning them into a ground-truth state for every frame.
-
-Two CSV files (format documented in data/README.md):
-    clips.csv    clip_id, video, location, setting, split
-    objects.csv  clip_id, object_id, class_name, event, pickup_time, change_time,
-                 x1, y1, x2, y2, final_x1, final_y1, final_x2, final_y2, block_start, block_end
-
-event is one of: none, moved, removed, occluded, new
+Loads our clip annotations (clips.csv, objects.csv, columns in data/README.md) and turns them into a
+ground-truth state for every frame. event is one of none, moved, removed, occluded, new.
 '''
 import csv
 import os
@@ -27,8 +21,8 @@ class ClipInfo:
     clip_id: str
     video: str
     location: str
-    setting: str        # indoor / outdoor
-    split: str          # train / val / test, decided by location (proposal: held-out locations)
+    setting: str
+    split: str          # by location, so test locations are never seen in training (proposal)
 
 
 @dataclass
@@ -37,16 +31,16 @@ class ObjectAnnotation:
     object_id: str
     class_name: str
     event: str
-    pickup_time: Optional[float]     # someone starts carrying it (moved / removed)
-    change_time: Optional[float]     # it is set down at the new spot (moved), out of view (removed), appears (new)
-    box: Optional[np.ndarray]        # where it starts, in original video pixels
-    final_box: Optional[np.ndarray]  # where it ends up (moved / new)
-    block_start: Optional[float]     # temporary obstruction (occluded)
+    pickup_time: Optional[float]
+    change_time: Optional[float]     # set down (moved), out of view (removed), or first seen (new)
+    box: Optional[np.ndarray]        # original video pixels, not the resized frame
+    final_box: Optional[np.ndarray]
+    block_start: Optional[float]
     block_end: Optional[float]
 
 
 def _number(text):
-    # empty cells mean "not applicable" for this event type
+    # empty cells mean not applicable for this event type, not zero
     text = (text or '').strip()
     return float(text) if text else None
 
@@ -60,10 +54,13 @@ def _box(row, prefix=''):
 
 def load_clips(path):
     '''
+    Reads clips.csv
+
     Arg(s):
-        path : str clips.csv
+        path : str
+            path to clips.csv
     Returns:
-        list[ClipInfo] with video paths made relative to the csv's folder
+        list[ClipInfo] : clips, video paths resolved against the csv's folder
     '''
     folder = os.path.dirname(os.path.abspath(path))
     clips = []
@@ -79,8 +76,11 @@ def load_clips(path):
 
 def load_object_annotations(path):
     '''
+    Reads objects.csv
+
     Arg(s):
-        path : str objects.csv
+        path : str
+            path to objects.csv
     Returns:
         dict[str, list[ObjectAnnotation]] : annotations grouped by clip_id
     '''
@@ -111,24 +111,24 @@ def label_at(annotation, time_s):
     Ground-truth state of an annotated object at one moment
 
     Arg(s):
-        annotation : ObjectAnnotation or None (None = an object nobody annotated)
+        annotation : ObjectAnnotation or None
+            None for an object nobody annotated
         time_s : float
+            time in the clip, in seconds
     Returns:
         int : UNCHANGED, MOVED, NOT_VISIBLE, or NO_LABEL
     '''
-    # every staged clip has all of its changes annotated, so an object nobody annotated stayed where it was
+    # every staged change is annotated, so an object nobody annotated stayed put
     if annotation is None:
         return UNCHANGED
-    # occluded objects never left; "not visible" means taken away, so a person standing in front of the
-    # bag is exactly the case the system should NOT report. that is the point of the occlusion clips
+    # occluded objects never left, a person standing in front of the bag is exactly what we should not report
     if annotation.event in ('none', 'occluded'):
         return UNCHANGED
-    # new objects are judged by the matching stage, not the GRU (proposal: evaluated separately)
+    # new objects are graded by the matching stage, not the GRU (proposal: evaluated separately)
     if annotation.event == 'new':
         return NO_LABEL
 
-    # while someone is carrying it, the object is neither in its old place nor settled anywhere,
-    # so we don't grade those frames at all
+    # mid-carry it is neither in its old spot nor settled anywhere, so those frames aren't graded
     if annotation.pickup_time is not None and annotation.pickup_time <= time_s < annotation.change_time:
         return NO_LABEL
     if time_s < annotation.change_time:
@@ -141,18 +141,21 @@ def match_objects_to_annotations(objects, annotations, scale, min_iou=0.3):
     Decides which saved object each annotation refers to, by box overlap
 
     Arg(s):
-        objects : list of (object_id, class_name, original_box, is_new); boxes in processed-frame pixels
-        annotations : list[ObjectAnnotation]; boxes in original video pixels
-        scale : float original pixels -> processed pixels
+        objects : list
+            (object_id, class_name, original_box, is_new), boxes in processed-frame pixels
+        annotations : list[ObjectAnnotation]
+            boxes in original video pixels
+        scale : float
+            original pixels -> processed pixels
         min_iou : float
+            least overlap to count as a match
     Returns:
         dict[int, ObjectAnnotation] : saved object id -> its annotation
     '''
     candidates = []
     for object_id, class_name, original_box, is_new in objects:
         for k, annotation in enumerate(annotations):
-            # objects from the start of the clip are compared with where the annotation says it starts;
-            # objects that appeared later are compared with where the new object ends up
+            # a late object can only be a "new" annotation, and that one is only known where it ends up
             if annotation.event == 'new':
                 if not is_new or annotation.final_box is None:
                     continue
@@ -162,9 +165,8 @@ def match_objects_to_annotations(objects, annotations, scale, min_iou=0.3):
                     continue
                 target = annotation.box
             overlap = box_iou(original_box, scale_box(target, scale))
-            # we don't require the same class name, since the detector may call our backpack a "handbag".
-            # but when the detector found both a cup and the saucer under it ("bowl") on the annotated box,
-            # the one with the annotated name should win, so a matching name adds 1 to the score
+            # no hard name check since the detector may call our backpack a handbag, but a matching name
+            # adds 1 so the cup beats the saucer ("bowl") under it on the same box
             if overlap >= min_iou:
                 same_name = 1.0 if class_name == annotation.class_name else 0.0
                 candidates.append((overlap + same_name, object_id, k))

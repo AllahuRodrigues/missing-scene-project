@@ -1,12 +1,6 @@
 '''
-Compares the rule-based detector and the GRU on held-out clips (default: the test locations).
-
-Reports (proposal, Measure of success):
-    - precision / recall / F1 per state and macro-F1, per frame
-    - false change alerts on no-change clips (including the occlusion clips)
-    - detection delay: seconds from the annotated change to the first correct report
-    - new-object precision / recall (from the matching stage, so it is the same for both methods)
-    - processing speed
+Compares the rules and the GRU on held-out clips with the metrics from the proposal.
+F1, false alerts per minute, detection delay, new-object precision / recall, and speed.
 
     python scripts/evaluate.py --sequences-dir outputs/sequences --checkpoint outputs/gru/best.pt
 '''
@@ -47,6 +41,8 @@ def load_clips(sequences_dir, split):
 
 def evaluate_method(clips, predict):
     '''
+    Computes every metric for one method
+
     Arg(s):
         clips : list[dict] from extract_sequences.py
         predict : function(object dict) -> numpy[int] predicted states per frame
@@ -58,8 +54,7 @@ def evaluate_method(clips, predict):
     delays, missed = [], 0
 
     for clip in clips:
-        # a clip with no annotated move / removal / new object: any change report in it is a false alert.
-        # occlusion clips count here on purpose, they are the hard case for the rules
+        # any alert in a no-change clip is false, occlusion clips included on purpose since they trip the rules
         changed = any(a['event'] in ('moved', 'removed', 'new') for a in clip['annotations'])
         if not changed:
             no_change_minutes += clip['duration'] / 60.0
@@ -79,8 +74,7 @@ def evaluate_method(clips, predict):
                 else:
                     delays.append(delay)
 
-        # an annotated move/removal whose object the tracker never saved can't be predicted by either
-        # method; it counts as missed rather than silently disappearing from the results
+        # changes the tracker never saved count as missed so they don't silently drop out of the results
         saved_ids = {obj['annotation_id'] for obj in clip['objects']}
         missed += sum(1 for a in clip['annotations']
                       if a['event'] in ('moved', 'removed') and a['object_id'] not in saved_ids)
@@ -127,7 +121,7 @@ def main():
     if not clips:
         sys.exit('no {} clips in {}'.format(args.split, args.sequences_dir))
 
-    # both methods are scored on the exact same tracked objects and frames
+    # same tracked objects and frames for both so the comparison is only rules vs GRU
     methods = {'rules': lambda obj: obj['rule_states']}
     if args.checkpoint:
         model = load_checkpoint(args.checkpoint)

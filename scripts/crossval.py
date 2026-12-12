@@ -1,15 +1,6 @@
 '''
 Leave-one-location-out evaluation of the rules and the GRU on our recorded clips.
-
-We only have 3 locations, so one fixed train / val / test split would test on a single place. Instead every
-location takes a turn as the test set: the GRU trains on the other two locations (fixed settings and a fixed
-number of epochs, so nothing is tuned on the test location), then both methods are scored on the held-out one.
-Every clip is tested exactly once, by a model that never saw its location.
-
-Two kinds of score:
-    per frame   precision / recall / macro-F1 over unchanged, moved, not visible (same as evaluate.py)
-    per clip    did the system get the clip's story right? moved -> ends "moved", removed -> ends "not visible",
-                no change or someone standing in front -> never raises an alert, new -> reported as a new object
+Scores per frame (same as evaluate.py) and per clip (did it get the clip's story right).
 
     python scripts/crossval.py --sequences-dir outputs/real_sequences --out-dir outputs/crossval
 '''
@@ -39,7 +30,7 @@ def parse_args():
     parser.add_argument('--fold-sequences', nargs='*', default=[],
                         help='location=folder pairs: test that location on sequences from that folder (made with a '
                              'detector that never saw it), and train its GRU on the other locations from the same folder')
-    # same defaults as train_gru.py, decided before we had any real clips
+    # same defaults as train_gru.py, picked before we had real clips so nothing is tuned on the test location
     parser.add_argument('--epochs', type=int, default=60)
     parser.add_argument('--batch-size', type=int, default=16)
     parser.add_argument('--lr', type=float, default=0.05)
@@ -64,13 +55,15 @@ def training_sequences(clips):
 
 def clip_story(clip, predict):
     '''
+    Checks whether one clip's changed object ended in the right state
+
     Arg(s):
         clip : dict from extract_sequences.py
         predict : function(object dict) -> numpy[int] states per frame
     Returns:
         str : event type of the clip
-        str : 'right', 'wrong', or 'never saw it' (the tracker never saved the changed object)
-        int : objects nobody annotated (clutter the detector picked up) that got an alert anyway
+        str : 'right', 'wrong', or 'never saw it'
+        int : alerts on unannotated clutter objects
     '''
     annotation = clip['annotations'][0]
     event = annotation['event']
@@ -82,7 +75,7 @@ def clip_story(clip, predict):
         return event, 'never saw it', other_alerts
     states = predict(target[0])
     if event == 'new':
-        outcome = 'right'                      # it was saved as a new object, that's the whole job
+        outcome = 'right'                      # being saved as a new object is the whole job
     elif event in ('none', 'occluded'):
         outcome = 'right' if (states == UNCHANGED).all() else 'wrong'
     elif event == 'moved':
@@ -94,6 +87,8 @@ def clip_story(clip, predict):
 
 def story_table(stories):
     '''
+    Counts right / wrong / missed clips per event
+
     Arg(s):
         stories : list of (clip_id, event, outcome, other_alerts)
     Returns:
@@ -112,13 +107,15 @@ def story_table(stories):
 
 def score(clips, predict):
     '''
+    Scores one method per frame, per location, and per clip
+
     Arg(s):
         clips : list[dict]
         predict : function(clip, object) -> numpy[int] states per frame
     Returns:
         dict : per-frame scores, per-location macro-F1, and per-clip stories
     '''
-    # evaluate_method passes only the object, so each object carries a reference to its own clip's predictor
+    # evaluate_method only passes the object, so each object carries its clip to pick the right fold's model
     for clip in clips:
         for obj in clip['objects']:
             obj['_clip'] = clip
@@ -139,7 +136,7 @@ def score(clips, predict):
 def main():
     args = parse_args()
     clips = load_all(args.sequences_dir)
-    # with a fine-tuned detector per held-out location, each fold has its own set of sequences
+    # each fold has its own sequences when the detector was fine-tuned without that location
     fold_clips = {loc: load_all(folder) for loc, folder in (pair.split('=') for pair in args.fold_sequences)}
     if fold_clips:
         clips = [c for loc in sorted(fold_clips) for c in fold_clips[loc] if c['location'] == loc]
@@ -148,7 +145,7 @@ def main():
                             weight_decay=args.weight_decay, hidden_size=args.hidden_size, seed=args.seed,
                             no_class_weights=False)
 
-    # one GRU per held-out location, trained only on the other two
+    # one GRU per held-out location so no model is tested on a place it trained on
     model_for_location = {}
     for location in locations:
         source = fold_clips.get(location, clips)

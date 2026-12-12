@@ -1,11 +1,7 @@
 '''
-Runs the system on a video (or a webcam) and saves:
-    annotated.mp4   the video with ghosts where things used to be, boxes colored by state, and the memory panel
-    summary.png     start vs now side by side, plus the list of every change (made for the slides)
-    states.csv      every object's state in every processed frame
-    events.csv      only the moments something changed
+Runs the system on a video or webcam and reports what changed in the scene.
+Saves annotated.mp4, summary.png (for the slides), states.csv, and events.csv.
 
-Examples:
     python scripts/run_demo.py --video data/videos/classroom_moved.mp4
     python scripts/run_demo.py --video 0 --show                         (webcam, live window)
     python scripts/run_demo.py --before before.mp4 --after after.mp4    (two separate recordings)
@@ -17,7 +13,7 @@ import os
 import sys
 import time
 
-# lets "python scripts/run_demo.py" find the scene_memory package one folder up
+# so running it from scripts/ still finds scene_memory one folder up
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import cv2
@@ -59,8 +55,7 @@ def frame_source(args, config):
     if args.video:
         return iterate_frames(args.video, config.process_fps, config.resize_width)
 
-    # before/after mode: play the "after" video right after the "before" one, so the memory built from the
-    # before video is what the after video is compared against
+    # after video plays right after the before one so it gets compared against the before memory
     def chained():
         yield from iterate_frames(args.before, config.process_fps, config.resize_width)
         yield from iterate_frames(args.after, config.process_fps, config.resize_width,
@@ -73,7 +68,7 @@ def main():
     config = Config(detector_name=args.detector, process_fps=args.process_fps,
                     detector_checkpoint=args.detector_checkpoint)
     if args.before:
-        # everything in the before video is "the scene as it was"
+        # the whole before video counts as setup so all of it is the scene as it was
         config.setup_seconds = video_duration(args.before)
 
     pipeline = build_pipeline(config, args.device, not args.no_camera_check,
@@ -134,7 +129,6 @@ def main():
     print('\nprocessed {} frames in {:.1f}s ({:.1f} frames/s)'.format(
         n_frames, elapsed, n_frames / max(elapsed, 1e-9)))
     if final_results is not None:
-        # the one picture for the slides / report: start vs now, with every change listed
         cv2.imwrite(os.path.join(args.out_dir, 'summary.png'), view.summary(final_frame, final_results))
         print('final state of every remembered object:')
         for obj in final_results.objects:

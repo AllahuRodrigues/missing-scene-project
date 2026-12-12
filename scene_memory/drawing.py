@@ -1,5 +1,5 @@
 '''
-Drawing the before-and-after boxes on the video (proposal: "display before-and-after boxes on the video").
+Draws the before-and-after boxes on the video (proposal).
 '''
 import cv2
 import numpy as np
@@ -21,17 +21,21 @@ def _rectangle(image, box, color, thickness):
 
 def text_on_dark(image, text, x, y, color, scale=0.45):
     '''
-    Writes text on a small dark box so it stays readable on bright and dark backgrounds
+    Writes text on a small dark box so it stays readable on any background
 
     Arg(s):
-        image : numpy[uint8] drawn on in place
+        image : numpy[uint8]
+            drawn on in place
         text : str
-        x, y : int bottom-left corner of the text
-        color : tuple BGR
-        scale : float font size
+            text to write
+        x, y : int
+            bottom-left corner of the text
+        color : tuple
+            BGR color
+        scale : float
+            font size
     '''
-    # a filled box instead of a thick black outline: with this OpenCV's font a thick and a thin copy of the
-    # same text come out different widths, so an outline smears instead of lining up
+    # filled box, not a thick outline: thick and thin Hershey text come out different widths and smear
     (width, height), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
     cv2.rectangle(image, (x - 2, y - height - 3), (x + width + 2, y + baseline), (0, 0, 0), -1)
     cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, 1, cv2.LINE_AA)
@@ -42,7 +46,7 @@ def _label(image, text, box, color):
 
 
 def chosen_state(result, method):
-    # the gru answer when the demo runs the GRU, otherwise the rules
+    # falls back to the rules when the GRU gave no answer
     if method == 'gru' and result.gru_state is not None:
         return result.gru_state
     return result.rule_state
@@ -50,10 +54,15 @@ def chosen_state(result, method):
 
 def draw_frame(frame_bgr, frame_result, method='rules'):
     '''
+    Draws every saved object's state and a status bar on one frame
+
     Arg(s):
-        frame_bgr : numpy[uint8] H x W x 3
+        frame_bgr : numpy[uint8]
+            H x W x 3 frame
         frame_result : FrameResult
-        method : str 'rules' or 'gru'
+            states of every saved object at this frame
+        method : str
+            'rules' or 'gru'
     Returns:
         numpy[uint8] : annotated copy of the frame
     '''
@@ -67,13 +76,12 @@ def draw_frame(frame_bgr, frame_result, method='rules'):
         text = '#{} {} {}'.format(result.object_id, result.class_name, name)
 
         if state == NOT_VISIBLE:
-            # gone: one red box on the spot where it belonged is the whole story (the demo's ghost sits
-            # in it too); a second box at the last place we glimpsed it just clutters the picture
+            # one red box where it belonged says it, a second one where we last glimpsed it just clutters
             _rectangle(image, result.original_box_image, color, 2)
             _label(image, text, result.original_box_image, color)
             continue
 
-        # the earlier position is only interesting when something changed
+        # the earlier position only matters when something changed
         if state != UNCHANGED:
             _rectangle(image, result.original_box_image, ORIGINAL_COLOR, 1)
             _label(image, '#{} was here'.format(result.object_id), result.original_box_image, ORIGINAL_COLOR)
@@ -86,7 +94,7 @@ def draw_frame(frame_bgr, frame_result, method='rules'):
                 end = tuple(int(v) for v in box_center(result.current_box_image))
                 cv2.arrowedLine(image, start, end, color, 2, tipLength=0.05)
         else:
-            # not seen this frame: thin box where we last saw it
+            # thin box at the last sighting so it reads as not seen right now
             _rectangle(image, result.last_box_image, color, 1)
             _label(image, text, result.last_box_image, color)
 

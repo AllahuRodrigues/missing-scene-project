@@ -1,11 +1,6 @@
 '''
-One frame in, one decision per remembered object out:
-
-    frame -> camera check (SIFT + RANSAC) -> detector -> appearance features -> memory matching
-          -> features x_t -> rule-based state (and GRU state if a model is loaded)
-
-The detector and appearance encoder are passed in rather than created here, so the tests can run the
-whole pipeline with fake detections and no network downloads.
+frame -> camera check (SIFT + RANSAC) -> detector -> appearance -> memory -> rules (and GRU) per object
+The detector and encoder are passed in so the tests can use fake detections and no downloads.
 '''
 from dataclasses import dataclass
 from typing import Optional
@@ -28,9 +23,9 @@ class ObjectResult:
     visible: bool
     first_seen_time: float
     last_seen_time: float
-    original_box: np.ndarray            # reference coordinates (for evaluation against annotations)
-    original_box_image: np.ndarray      # the original position as it appears in the current frame
-    last_box_image: np.ndarray          # where it was last seen, in the current frame
+    original_box: np.ndarray            # reference coordinates, so it lines up with the annotations
+    original_box_image: np.ndarray      # current frame coordinates, for drawing
+    last_box_image: np.ndarray
     current_box_image: Optional[np.ndarray]
     features: np.ndarray
     rule_state: int
@@ -48,6 +43,8 @@ class FrameResult:
 
 def covered_by(box, people, fraction):
     '''
+    Checks whether a person covers enough of the box
+
     Arg(s):
         box : numpy[float] where the object was, in image pixels
         people : list[numpy[float]] person boxes
@@ -68,14 +65,15 @@ class ScenePipeline:
 
     def __init__(self, config, detector, encoder, use_camera_check=True, gru_detector=None, person_detector=None):
         '''
+        Sets up the memory, rules, and camera check around the given models
+
         Arg(s):
             config : Config
             detector : object with detect(frame_rgb) -> list[Detection]
             encoder : object with encode(frame_rgb, boxes) -> N x 512 features
-            use_camera_check : bool turn off for a camera we know is fixed (it is the slowest step)
+            use_camera_check : bool off for a fixed camera, it is the slowest step
             gru_detector : GRUChangeDetector or None
-            person_detector : object with detect(frame_rgb) -> person detections, or None to skip the
-                blocked-or-gone check
+            person_detector : object with detect(frame_rgb) -> person boxes, or None to skip the occlusion check
         '''
         self.config = config
         self.detector = detector
@@ -95,13 +93,15 @@ class ScenePipeline:
 
     def process_frame(self, frame_bgr, time_s):
         '''
+        Runs one frame through the pipeline
+
         Arg(s):
             frame_bgr : numpy[uint8] H x W x 3 (OpenCV's channel order)
             time_s : float seconds since the start
         Returns:
             FrameResult
         '''
-        # detect first, so the camera check can ignore the objects (see camera_motion.background_mask)
+        # detect first so the camera check can mask the objects out (camera_motion.background_mask)
         frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         detections = self.detector.detect(frame_rgb)
         image_boxes = [d.box for d in detections]
@@ -114,8 +114,7 @@ class ScenePipeline:
             check = self.camera.check(frame_bgr, image_boxes)
             self.camera_ok = check.ok
             self.n_inliers = check.n_inliers
-            # only replace the transform with a trustworthy one; an uncertain frame keeps the last good
-            # estimate rather than snapping back to "camera never moved"
+            # an uncertain frame keeps the last good transform instead of snapping back to identity
             if check.ok:
                 self.to_reference = check.to_reference
                 self.camera_moved = check.moved
@@ -128,8 +127,7 @@ class ScenePipeline:
         reference_boxes = [transform_box(d.box, H) for d in detections]
         saved_objects = self.memory.update(detections, reference_boxes, appearances, time_s)
 
-        # only when something is missing do we look for people, so frames where everything is in place
-        # don't pay for a second detector pass
+        # only look for people when something is missing, so normal frames skip a second detector pass
         missing = [s for s in saved_objects if not s.visible]
         if missing and self.person_detector is not None:
             people = [d.box for d in self.person_detector.detect(frame_rgb)]
@@ -165,7 +163,7 @@ class ScenePipeline:
 
 def build_pipeline(config, device='auto', use_camera_check=True, checkpoint=None):
     '''
-    Creates the real detector, appearance encoder, and (optionally) GRU, used by all scripts
+    Builds the real detector, appearance encoder, and optional GRU for the scripts
 
     Arg(s):
         config : Config
@@ -175,7 +173,7 @@ def build_pipeline(config, device='auto', use_camera_check=True, checkpoint=None
     Returns:
         ScenePipeline
     '''
-    # imported here so the tests, which use fake detectors, don't need to load torchvision models
+    # imported here so the tests, which use fake detectors, don't load torchvision models
     from scene_memory.appearance import AppearanceEncoder
     from scene_memory.detector import ObjectDetector, pick_device
     from scene_memory.gru_model import GRUChangeDetector
@@ -185,7 +183,7 @@ def build_pipeline(config, device='auto', use_camera_check=True, checkpoint=None
                               torch_device, config.min_box_area, config.detector_checkpoint)
     encoder = AppearanceEncoder(torch_device)
     gru_detector = GRUChangeDetector(checkpoint) if checkpoint else None
-    # the stock COCO detector knows people; our fine-tuned one only knows our three objects
+    # stock COCO model for people since our fine-tuned one only knows our three objects
     person_detector = None
     if config.occlusion_check:
         person_detector = ObjectDetector('fasterrcnn_mobilenet_v3_large_fpn', 0.5, ('person',), torch_device)

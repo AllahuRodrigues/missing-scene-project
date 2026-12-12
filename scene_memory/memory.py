@@ -1,14 +1,6 @@
 '''
-The scene memory: one record per object we have seen, plus the matching (tracking) that connects
-this frame's detections to those records.
-
-The key design choice from the proposal: the saved record keeps the ORIGINAL box separately from the
-last observed box, so moving an object never overwrites where it used to be. That is what lets us
-report "it was here, now it is there" instead of just following the object around like a tracker.
-
-All boxes in memory are in the coordinates of the first (reference) frame. If the camera shifts, the
-pipeline maps detections back into reference coordinates first (camera_motion.py), so "moved" always
-means the object moved, not the camera.
+Scene memory: one record per object, plus the matching that ties each frame's detections to them.
+All boxes are in first (reference) frame coordinates, so "moved" means the object moved, not the camera.
 '''
 from dataclasses import dataclass
 from typing import Optional
@@ -23,23 +15,23 @@ from scene_memory.boxes import box_iou
 class SavedObject:
     object_id: int
     class_name: str
-    original_box: np.ndarray        # where it was when first saved, never changes
-    last_box: np.ndarray            # where it was last seen
-    appearance: np.ndarray          # 512-d ResNet feature, slowly updated
+    original_box: np.ndarray        # never updated, so a move can't overwrite where it used to be
+    last_box: np.ndarray
+    appearance: np.ndarray
     first_seen_time: float
     last_seen_time: float
-    is_new: bool                    # first appeared after the setup period
-    # what this frame observed, reset every frame
+    is_new: bool
+    # reset every frame so last frame's observation can't leak into this one
     visible: bool = True
-    score: float = 0.0              # detector confidence this frame, 0 if not seen
-    similarity: float = 0.0         # appearance similarity of this frame's match, 0 if not seen
-    current_box_image: Optional[np.ndarray] = None   # this frame's box in image pixels (for drawing)
-    covered: bool = False           # missing this frame, and a person is standing where it was
+    score: float = 0.0
+    similarity: float = 0.0
+    current_box_image: Optional[np.ndarray] = None
+    covered: bool = False           # a person in front means hidden, not gone
 
 
 @dataclass
 class PendingObject:
-    # a detection we have not confirmed yet (see Config.confirm_frames)
+    # held back until seen confirm_frames in a row so one-frame false detections never get saved
     class_name: str
     box: np.ndarray                 # reference coordinates
     box_image: np.ndarray           # image coordinates
@@ -70,20 +62,15 @@ def match_detections(objects, detections, reference_boxes, appearances, config):
             similarity = cosine_similarity(saved.appearance, appearances[j])
 
             if detection.class_name == saved.class_name:
-                # two ways to be the same object: it barely moved (boxes overlap), or it moved somewhere
-                # else but still looks the same (re-identification by appearance)
+                # same object if it barely moved (overlap) or moved but still looks the same (re-id)
                 same_object = overlap >= config.match_iou or similarity >= config.reid_similarity
             else:
-                # the detector sometimes changes its mind about the name of the same thing from one frame
-                # to the next (cup / bowl, backpack / handbag). we accept a different name only when the
-                # box overlaps AND the crop looks the same, otherwise the object would go "missing"
+                # the detector flips names (cup / bowl), so a new name needs overlap AND same look
                 same_object = overlap >= config.match_iou and similarity >= config.reid_similarity
             if same_object:
                 candidates.append((overlap + similarity, i, j, similarity))
 
-    # best pairs first, and each object / detection can be used once. this greedy version is simple and,
-    # with only a handful of objects per scene, it almost always gives the same answer an optimal
-    # assignment would
+    # greedy instead of optimal assignment, with a handful of objects per scene they almost always agree
     candidates.sort(reverse=True)
     used_objects = set()
     used_detections = set()
@@ -101,12 +88,7 @@ def match_detections(objects, detections, reference_boxes, appearances, config):
 
 def suppress_duplicates(unmatched, matched, detections, reference_boxes, duplicate_iou):
     '''
-    Non-maximal suppression across classes (lecture 14) for the detections that matched nothing
-
-    The detector runs NMS separately for each class, so one bottle can come back as a "bottle" box and a
-    "vase" box on top of each other. On our clips that second box turned into a fake "new object" every time.
-    A leftover box sitting on a box that already matched a remembered object is that object again, and of
-    several leftover boxes on top of each other we keep the most confident one.
+    Cross-class non-maximal suppression (lecture 14) on the detections that matched nothing
 
     Arg(s):
         unmatched : list[int] detection indices that matched no saved object
@@ -145,7 +127,7 @@ class SceneMemory:
         Returns:
             list[SavedObject] : every saved object, with this frame's observation filled in
         '''
-        # start every object as "not seen this frame"; matching turns the seen ones back on
+        # start everything as not seen, matching turns the seen ones back on
         for saved in self.objects:
             saved.visible = False
             saved.covered = False
@@ -177,8 +159,13 @@ class SceneMemory:
 
     def _update_pending(self, detections, reference_boxes, appearances, time_s):
         '''
-        Detections that matched no saved object either continue a pending candidate or start a new one.
-        A candidate seen confirm_frames times in a row becomes a saved object.
+        Continues or starts pending candidates and saves the ones seen long enough
+
+        Arg(s):
+            detections : list[Detection] that matched no saved object
+            reference_boxes : list[numpy[float]]
+            appearances : list[numpy[float32]]
+            time_s : float
         '''
         still_pending = []
         used = set()
@@ -206,12 +193,11 @@ class SceneMemory:
                 candidate.count += 1
                 still_pending.append(candidate)
 
-        # candidates that were not seen this frame are dropped: they must be seen in consecutive frames
+        # has to be consecutive frames, so a candidate missed this frame is dropped
         self.pending = []
         for candidate in still_pending:
-            # something showing up mid-clip has to stay in view for new_object_seconds before we call it new:
-            # on our clips most fake "new objects" were things a person carried through the frame, detected
-            # for 3 frames as they walked past and then gone (visible in ~11% of the frames after)
+            # most fake new objects on our clips were things carried past, seen ~3 frames then gone
+            # (visible in ~11% of frames after), so mid-clip objects need new_object_seconds in view
             needed = self.config.confirm_frames
             if candidate.first_time >= self.config.setup_seconds:
                 needed = max(needed, int(round(self.config.new_object_seconds * self.config.process_fps)))

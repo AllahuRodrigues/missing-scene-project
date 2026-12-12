@@ -1,13 +1,6 @@
 '''
-What the demo shows on screen. The whole project is about memory, so the demo makes the memory visible:
-
-- a "ghost": when an object moves or disappears, a faded picture of how it looked stays where it used to be
-- a memory panel on the right: every object the system remembers, with its picture, its state, and when it
-  was last seen
-- an event feed: the last few changes with their timestamps
-- a summary poster at the end: the scene at the start next to the scene now, with every change marked
-
-None of this changes any decision. It only draws what memory.py and the rules / GRU already know.
+Demo drawing: ghosts where objects used to be, a memory panel, an event feed, and an end summary.
+None of this changes a decision, it only draws what memory.py and the rules / GRU already know.
 '''
 import cv2
 import numpy as np
@@ -20,7 +13,7 @@ PANEL_WIDTH = 290
 THUMB_SIZE = 50
 ROW_HEIGHT = 60
 EVENTS_SHOWN = 5
-# half see-through: clearly a picture of the object, clearly not the real thing
+# half see-through so it reads as a picture of the object, not the real thing
 GHOST_ALPHA = 0.45
 PANEL_COLOR = (30, 30, 30)
 TEXT_COLOR = (235, 235, 235)
@@ -30,6 +23,8 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 def crop(frame, box):
     '''
+    Cuts the box out of the frame
+
     Arg(s):
         frame : numpy[uint8] H x W x 3
         box : numpy[float] [x1, y1, x2, y2]
@@ -59,7 +54,7 @@ def blend_patch(image, patch, box, alpha):
         return
     resized = cv2.resize(patch, (x2 - x1, y2 - y1))
     height, width = image.shape[:2]
-    # only the part of the box that is inside the image gets drawn
+    # the box can hang off the image, so clip it before blending
     cx1, cy1, cx2, cy2 = max(x1, 0), max(y1, 0), min(x2, width), min(y2, height)
     if cx1 >= cx2 or cy1 >= cy2:
         return
@@ -76,11 +71,13 @@ class MemoryView:
 
     def __init__(self, method='rules'):
         '''
+        Sets up the thumbnails, states, and event list
+
         Arg(s):
             method : str 'rules' or 'gru', whose answer to show
         '''
         self.method = method
-        self.thumbnails = {}       # object id -> picture of the object when it was first saved
+        self.thumbnails = {}       # object id -> crop from when it was first saved
         self.last_state = {}
         self.events = []           # (time_s, object_id, class_name, event)
         self.first_frame = None
@@ -100,8 +97,7 @@ class MemoryView:
 
         new_events = []
         for obj in frame_result.objects:
-            # the picture is taken the moment the object is saved, so the ghost shows how it looked
-            # before anything happened to it
+            # taken when the object is saved, so the ghost shows it before anything happened to it
             if obj.object_id not in self.thumbnails and obj.visible and obj.current_box_image is not None:
                 picture = crop(frame_bgr, obj.current_box_image)
                 if picture is not None:
@@ -112,7 +108,7 @@ class MemoryView:
                 self.last_state[obj.object_id] = UNCHANGED
                 if obj.is_new:
                     new_events.append((frame_result.time_s, obj, 'new_object'))
-            # an event is a change of the reported state, so the feed doesn't repeat itself every frame
+            # only on a state change, so the feed doesn't repeat itself every frame
             if state != self.last_state[obj.object_id]:
                 new_events.append((frame_result.time_s, obj, STATE_NAMES[state]))
                 self.last_state[obj.object_id] = state
@@ -122,7 +118,13 @@ class MemoryView:
 
     def draw_scene(self, frame_bgr, frame_result):
         '''
-        The camera image with ghosts, boxes, and arrows (no panel)
+        Draws the camera image with ghosts, boxes, and arrows (no panel)
+
+        Arg(s):
+            frame_bgr : numpy[uint8] H x W x 3
+            frame_result : FrameResult
+        Returns:
+            numpy[uint8] : H x W x 3 annotated frame
         '''
         image = frame_bgr.copy()
         for obj in frame_result.objects:
@@ -133,11 +135,13 @@ class MemoryView:
 
     def render(self, frame_bgr, frame_result):
         '''
+        Draws the scene with the memory panel on the right
+
         Arg(s):
             frame_bgr : numpy[uint8] H x W x 3
             frame_result : FrameResult
         Returns:
-            numpy[uint8] : H x (W + PANEL_WIDTH) x 3, the scene with the memory panel on the right
+            numpy[uint8] : H x (W + PANEL_WIDTH) x 3
         '''
         scene = self.draw_scene(frame_bgr, frame_result)
         return np.hstack([scene, self._panel(scene.shape[0], frame_result)])
@@ -163,7 +167,7 @@ class MemoryView:
         for obj in ordered[:max_rows]:
             label, color = self._state_label(obj)
             picture = self.thumbnails.get(obj.object_id)
-            # a very short video (e.g. a wide phone clip shrunk to 640 px) may not fit a full row
+            # a short frame (e.g. a wide phone clip shrunk to 640 px) may not fit a full row
             if picture is not None and y + THUMB_SIZE <= height:
                 panel[y:y + THUMB_SIZE, 12:12 + THUMB_SIZE] = cv2.resize(picture, (THUMB_SIZE, THUMB_SIZE))
             cv2.rectangle(panel, (11, y - 1), (12 + THUMB_SIZE, y + THUMB_SIZE), color, 2)
@@ -194,7 +198,7 @@ class MemoryView:
 
     def summary(self, last_frame, last_result):
         '''
-        One picture of the whole clip: how the scene started, how it is now, and the list of changes
+        Makes one picture of the whole clip: start, now, and the list of changes
 
         Arg(s):
             last_frame : numpy[uint8] H x W x 3
@@ -202,7 +206,7 @@ class MemoryView:
         Returns:
             numpy[uint8] : the poster
         '''
-        # memory boxes are in the first frame's coordinates, so they line up with the first frame exactly
+        # memory boxes are in first frame coordinates, so they line up with it exactly
         before = self.first_frame.copy()
         for obj in last_result.objects:
             if not obj.is_new:
