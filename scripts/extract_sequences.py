@@ -1,10 +1,6 @@
 '''
-Runs the detector + tracker + rules over every annotated clip once and saves, per object, the sequence
-of features x_t, the rule-based predictions, and the ground-truth labels.
-
-Why a separate step: the detector is by far the slowest part. Saving the sequences means the GRU can be
-trained for many epochs, and rules vs GRU compared on exactly the same tracker output, without running
-the detector again (proposal: "compare it with the same tracker without a GRU").
+Runs detector, tracker, and rules over every clip once and saves each object's features and labels.
+Separate step because the detector is the slow part, and this way rules and GRU see the same tracker output.
 
     python scripts/extract_sequences.py --clips data/clips.csv --objects data/objects.csv
 '''
@@ -45,6 +41,8 @@ def parse_args():
 
 def extract_clip(clip, annotations, config, args):
     '''
+    Runs the pipeline on one clip and labels every saved object
+
     Arg(s):
         clip : ClipInfo
         annotations : list[ObjectAnnotation] for this clip
@@ -52,7 +50,7 @@ def extract_clip(clip, annotations, config, args):
     Returns:
         dict : everything train_gru.py and evaluate.py need for this clip
     '''
-    # a fresh pipeline per clip: memory must start empty for every recording
+    # fresh pipeline per clip so memory starts empty for every recording
     pipeline = build_pipeline(config, args.device, not args.no_camera_check)
     per_object = {}
     scale = 1.0
@@ -83,8 +81,7 @@ def extract_clip(clip, annotations, config, args):
         annotation = matched.get(record['object_id'])
         times = np.array(record['times'], dtype=np.float64)
         if record['is_new'] and annotation is None:
-            # a "new object" nobody annotated is a false new-object report; it is counted in evaluate.py
-            # but there is no state to learn for it
+            # unannotated new object is a false report, evaluate.py counts it but there's no state to learn
             labels = np.full(len(times), NO_LABEL, dtype=np.int64)
         else:
             labels = np.array([label_at(annotation, t) for t in times], dtype=np.int64)
@@ -100,7 +97,7 @@ def extract_clip(clip, annotations, config, args):
             'event': annotation.event if annotation else None,
             'change_time': annotation.change_time if annotation else None})
 
-    # matched annotation ids, so evaluate.py can tell which annotated changes the tracker never even saved
+    # annotations kept so evaluate.py can tell which changes the tracker never saved
     return {
         'clip_id': clip.clip_id, 'location': clip.location, 'setting': clip.setting, 'split': clip.split,
         'process_fps': config.process_fps, 'scale': scale, 'n_frames': n_frames, 'duration': last_time,
@@ -123,6 +120,10 @@ def main():
 
     for clip in clips:
         if args.only and clip.clip_id not in args.only:
+            continue
+        # skip instead of crash, so a partial copy of the videos still runs
+        if not os.path.exists(clip.video):
+            print('skipping {}: video not found at {}'.format(clip.clip_id, clip.video))
             continue
         data = extract_clip(clip, annotations.get(clip.clip_id, []), config, args)
         with open(os.path.join(args.out_dir, clip.clip_id + '.pkl'), 'wb') as handle:

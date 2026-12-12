@@ -1,21 +1,8 @@
 '''
-Turns our clip labels into box labels for fine-tuning the detector, without clicking on hundreds of frames.
-
-The camera never moves, so an object that's sitting still has the same box in every frame until someone
-touches it. For each clip we know:
-    - the object that changes (data/objects.csv): its box before it's picked up, and where it ends up
-    - the objects that just sit there (data/resting_boxes.csv): one box for the whole clip
-
-So every frame at 2 per second gets the boxes of everything that is sitting still in it. Frames are skipped
-when that would be wrong:
-    - the changing object is being carried (pickup to set-down) or something is standing in front of it
-    - a person covers a quarter or more of any labeled box (the pretrained detector finds the people)
-An object that's been taken away or hasn't been added yet simply gets no box.
+Turns our clip labels into detector training boxes, since the camera never moves and still objects keep one box.
+Skips frames where the object is carried or a person covers it, writes data/detector_boxes.csv and the frames.
 
     python scripts/make_detector_labels.py
-
-Writes data/detector_boxes.csv (boxes in 640-wide pixels, one row per box) and the 640 x 360 frames
-into outputs/detector_frames/.
 '''
 import argparse
 import csv
@@ -33,7 +20,7 @@ from scene_memory.detector import ObjectDetector, pick_device
 
 SAMPLE_EVERY_SECONDS = 0.5
 WIDTH, HEIGHT = 640, 360
-# a little slack around every time we read off the video, since those are accurate to about a third of a second
+# slack around every labeled time since we only read those off the video to about a third of a second
 MARGIN = 0.3
 
 
@@ -49,25 +36,27 @@ def parse_args():
 
 def changing_object_box(annotation, t):
     '''
+    Gives the changing object's box at time t and whether the frame can be labeled
+
     Arg(s):
         annotation : ObjectAnnotation
         t : float seconds
     Returns:
         numpy[float] or None : where it sits at time t, None if it's not there
-        bool : False when the frame can't be labeled at all (object in someone's hands or blocked)
+        bool : False when the object is in someone's hands or blocked
     '''
     event = annotation.event
     if event == 'new':
         if t < annotation.change_time - MARGIN:
-            return None, True                    # not added yet: no box, and that's correct
+            return None, True                    # not added yet, so no box is the right label
         if t < annotation.change_time + MARGIN:
-            return None, False                   # being put down right now
+            return None, False                   # half put down, no box would be right
         return annotation.final_box, True
     if event == 'occluded' and annotation.block_start - MARGIN <= t <= annotation.block_end + MARGIN:
         return None, False
     if event in ('moved', 'removed') and t >= annotation.pickup_time - MARGIN:
         if t < annotation.change_time + MARGIN:
-            return None, False                   # being carried
+            return None, False                   # in someone's hands, no box would be right
         return (annotation.final_box if event == 'moved' else None), True
     return annotation.box, True
 
@@ -91,12 +80,16 @@ def main():
             resting.setdefault(row['clip_id'], []).append(
                 (row['class_name'], np.array([float(row[k]) for k in ('x1', 'y1', 'x2', 'y2')])))
 
-    # the pretrained detector is only used to find people, so we know which frames to skip
+    # stock detector just for people, a person in front would make the resting boxes wrong
     people_finder = ObjectDetector('fasterrcnn_mobilenet_v3_large_fpn', 0.5, ('person',), pick_device())
     os.makedirs(args.frames_dir, exist_ok=True)
     rows, kept, skipped = [], 0, 0
 
     for clip in clips:
+        # skip instead of crash, so a partial copy of the videos still runs
+        if not os.path.exists(clip.video):
+            print('skipping {}: video not found at {}'.format(clip.clip_id, clip.video))
+            continue
         annotation = annotations[clip.clip_id][0]
         capture = cv2.VideoCapture(clip.video)
         fps = capture.get(cv2.CAP_PROP_FPS) or 30.0

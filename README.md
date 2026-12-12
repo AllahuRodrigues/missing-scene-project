@@ -24,6 +24,47 @@ everything that didn't work along the way.
 *The hard case: you're sitting right in front of the backpack. It hasn't been seen for 3.7 s, but a person is
 standing in its spot, so it's blocked, not gone. No alert.*
 
+## For grading: run this first
+
+Python 3.12, from inside this folder. Every command below was run on a fresh copy before submitting.
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python -m pytest -q
+```
+
+That should end with `37 passed`. The tests use a fake detector, so they download nothing.
+
+```bash
+python scripts/make_synthetic_clips.py
+```
+
+```bash
+python scripts/run_demo.py --video data/synthetic/videos/demo_scene.mp4
+```
+
+The demo should print `moved` around 6.4 s, `new object` around 9.9 s, and `not visible` around 14.4 s, and
+write `outputs/demo/annotated.mp4` and `outputs/demo/summary.png`. The first run downloads the pretrained
+detector (74 MB) and ResNet18 (45 MB) from PyTorch.
+
+Three of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
+`models/detector_all_locations.pt`; they're too big for git):
+
+```bash
+python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV --detector-checkpoint models/detector_all_locations.pt --out-dir outputs/demo_blocked
+```
+
+Someone sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. The
+other two are `sample_clips/lounge_bottle_still_1.MOV` (bottle moved) and
+`sample_clips/library_backpack_removed_1.MOV` (backpack taken). Without a GPU the demo is slower (about
+0.6 s a frame on CPU) but works the same.
+
+Redoing the full results needs all 30 videos in a `clips/` folder next to this one (see
+[Train and evaluate](#train-and-evaluate)). Any video that isn't there gets skipped with a message.
+
 ## What you see when it runs
 
 - **Ghosts.** When something moves or goes missing, a faded picture of it stays where it used to be.

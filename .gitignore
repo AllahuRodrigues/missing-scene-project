@@ -16,3 +16,5 @@ data/synthetic/
 !models/*.pt
 # fine-tuned detectors are ~75 MB each, rebuilt with scripts/finetune_detector.py instead of committed
 models/detector_*.pt
+*.MOV
+sample_clips/
