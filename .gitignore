@@ -11,3 +11,6 @@ data/synthetic/
 *.mov
 *.pt
 *.pkl
+
+# the GRU trained on all 30 recorded clips, small enough to ship so the demo runs without training
+!models/*.pt
