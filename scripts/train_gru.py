@@ -97,19 +97,23 @@ def evaluate(model, sequences, loss_function):
     return loss, macro_f1(confusion_matrix(y_true, y_pred))
 
 
-def main():
-    args = parse_args()
+def fit(train, val, args, out_dir, verbose=True):
+    '''
+    Trains one GRU and saves the best checkpoint
+
+    Arg(s):
+        train, val : list[tuple[numpy, numpy]] from load_split (val may be empty)
+        args : namespace with lr, momentum, weight_decay, batch_size, epochs, hidden_size, seed, no_class_weights
+        out_dir : str where best.pt and training_log.csv go
+        verbose : bool print progress every 10 epochs
+    Returns:
+        str : path of the saved checkpoint
+    '''
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-
-    train = load_split(args.sequences_dir, 'train')
-    val = load_split(args.sequences_dir, 'val')
-    if not train:
-        sys.exit('no labeled train sequences found in {}'.format(args.sequences_dir))
-    print('train objects: {}  val objects: {}'.format(len(train), len(val)))
-
     counts = np.bincount(np.concatenate([y[y != NO_LABEL] for _, y in train]), minlength=len(STATE_NAMES))
-    print('train frames per state: ' + ', '.join('{} {}'.format(n, c) for n, c in zip(STATE_NAMES, counts)))
+    if verbose:
+        print('train frames per state: ' + ', '.join('{} {}'.format(n, c) for n, c in zip(STATE_NAMES, counts)))
 
     # most frames are "unchanged", so without weights the cheapest way to lower the loss is to always
     # answer unchanged. weighting each state by 1 / its frequency makes every state count equally,
@@ -125,9 +129,9 @@ def main():
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=args.momentum,
                                 weight_decay=args.weight_decay)
 
-    os.makedirs(args.out_dir, exist_ok=True)
-    log_path = os.path.join(args.out_dir, 'training_log.csv')
-    best_path = os.path.join(args.out_dir, 'best.pt')
+    os.makedirs(out_dir, exist_ok=True)
+    log_path = os.path.join(out_dir, 'training_log.csv')
+    best_path = os.path.join(out_dir, 'best.pt')
     best_f1 = -1.0
 
     with open(log_path, 'w', newline='') as log_file:
@@ -161,14 +165,25 @@ def main():
                             'feature_names': FEATURE_NAMES, 'epoch': epoch, 'val_macro_f1': val_f1,
                             'hyperparameters': vars(args)}, best_path)
 
-            if epoch == 1 or epoch % 10 == 0 or epoch == args.epochs:
+            if verbose and (epoch == 1 or epoch % 10 == 0 or epoch == args.epochs):
                 print('epoch {:3d}  train loss {:.4f}  val loss {:.4f}  val macro-F1 {:.3f}'.format(
                     epoch, train_loss, val_loss, val_f1))
+    return best_path
 
+
+def main():
+    args = parse_args()
+    train = load_split(args.sequences_dir, 'train')
+    val = load_split(args.sequences_dir, 'val')
+    if not train:
+        sys.exit('no labeled train sequences found in {}'.format(args.sequences_dir))
+    print('train objects: {}  val objects: {}'.format(len(train), len(val)))
+
+    best_path = fit(train, val, args, args.out_dir)
     checkpoint = torch.load(best_path)
     print('best checkpoint: epoch {} (val macro-F1 {:.3f}) -> {}'.format(
         checkpoint['epoch'], checkpoint['val_macro_f1'], best_path))
-    print('training log -> {}'.format(log_path))
+    print('training log -> {}'.format(os.path.join(args.out_dir, 'training_log.csv')))
 
 
 if __name__ == '__main__':

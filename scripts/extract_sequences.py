@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 
 from scene_memory.annotations import label_at, load_clips, load_object_annotations, match_objects_to_annotations
-from scene_memory.config import NO_LABEL, Config
+from scene_memory.config import CARRIED_CLASSES, NO_LABEL, Config
 from scene_memory.pipeline import build_pipeline
 from scene_memory.video_io import iterate_frames
 
@@ -29,6 +29,10 @@ def parse_args():
     parser.add_argument('--clips', default='data/clips.csv')
     parser.add_argument('--objects', default='data/objects.csv')
     parser.add_argument('--out-dir', default='outputs/sequences')
+    parser.add_argument('--carried-only', action='store_true',
+                        help='remember only things people carry (no chairs / plants) and skip tiny boxes')
+    parser.add_argument('--min-score', type=float, default=Config.min_detection_score,
+                        help='detector confidence cutoff (lower finds more objects but also more junk)')
     parser.add_argument('--detector', default=Config.detector_name,
                         choices=['fasterrcnn_mobilenet_v3_large_fpn', 'fasterrcnn_resnet50_fpn_v2'])
     parser.add_argument('--device', default='auto')
@@ -106,7 +110,10 @@ def extract_clip(clip, annotations, config, args):
 
 def main():
     args = parse_args()
-    config = Config(detector_name=args.detector)
+    config = Config(detector_name=args.detector, min_detection_score=args.min_score)
+    if args.carried_only:
+        config.tracked_classes = CARRIED_CLASSES
+        config.min_box_area = 600.0
     clips = load_clips(args.clips)
     annotations = load_object_annotations(args.objects)
     os.makedirs(args.out_dir, exist_ok=True)

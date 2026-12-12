@@ -1,0 +1,4 @@
+location,setting,split
+library,indoor,train
+lounge,indoor,val
+courtyard,outdoor,test
