@@ -60,3 +60,11 @@ The proposal plans 5 clip types × 8 locations (moved, removed/taken out of view
 obstruction, new object, no change), 10–20 s each.
 
 `data/synthetic/` (made by `scripts/make_synthetic_clips.py`) is a working example of both files.
+
+## Files for fine-tuning the detector
+
+- `resting_boxes.csv` (clip_id, class_name, x1, y1, x2, y2): one box per clip for every object that just sits
+  there, in original video pixels. The object that changes isn't in here, it's in `objects.csv`.
+- `detector_boxes.csv`, made by `scripts/make_detector_labels.py`: one row per object per labeled frame
+  (clip_id, location, time_s, frame, class_name, x1, y1, x2, y2), boxes in 640-wide pixels. The frames
+  themselves go to `outputs/detector_frames/`.

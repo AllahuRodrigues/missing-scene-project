@@ -34,6 +34,7 @@ class SavedObject:
     score: float = 0.0              # detector confidence this frame, 0 if not seen
     similarity: float = 0.0         # appearance similarity of this frame's match, 0 if not seen
     current_box_image: Optional[np.ndarray] = None   # this frame's box in image pixels (for drawing)
+    covered: bool = False           # missing this frame, and a person is standing where it was
 
 
 @dataclass
@@ -147,6 +148,7 @@ class SceneMemory:
         # start every object as "not seen this frame"; matching turns the seen ones back on
         for saved in self.objects:
             saved.visible = False
+            saved.covered = False
             saved.score = 0.0
             saved.similarity = 0.0
             saved.current_box_image = None

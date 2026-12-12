@@ -47,6 +47,9 @@ class Config:
     # faster r-cnn is the two-stage detector from lecture 14. mobilenet backbone is the fast one,
     # resnet50 is the accurate one; we report speed, so we keep both options
     detector_name: str = 'fasterrcnn_mobilenet_v3_large_fpn'
+    # a detector fine-tuned on our own backpack / bottle / book (scripts/finetune_detector.py). empty uses
+    # the COCO detector above, which also knows laptops, bikes, umbrellas and so on
+    detector_checkpoint: str = ''
     # we started at 0.6 to keep junk out, but on our 30 recorded clips the detector only found the labeled
     # object in 48% of the frames where it was plainly visible. at 0.4 that went to 65% and the clips the
     # system got right went from 13 to 19 (rules) and 11 to 20 (GRU), see README. the extra junk this lets in
@@ -90,6 +93,11 @@ class Config:
     # the object has to be missing this long before we call it not visible. people walking past
     # block an object for about a second, so 2 seconds rides out most occlusions and missed detections
     missing_seconds: float = 2.0
+    # while a person covers this much of where a missing object was, the object counts as blocked, not gone,
+    # and its missing timer stops. on our clips people stood in front of the backpack for 3 to 7 seconds,
+    # longer than missing_seconds, and every one of those got a false "not visible" before this
+    person_cover_fraction: float = 0.25
+    occlusion_check: bool = True
 
     # ---------------- camera motion check (lectures 8-11) ----------------
     # SIFT + RANSAC is the slowest step, and the camera does not jump between consecutive frames, so

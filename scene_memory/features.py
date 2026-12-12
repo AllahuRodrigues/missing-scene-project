@@ -10,7 +10,7 @@ from scene_memory.boxes import box_center
 
 
 FEATURE_NAMES = ['box_x1', 'box_y1', 'box_x2', 'box_y2', 'shift_x', 'shift_y',
-                 'appearance_similarity', 'detector_score', 'visible']
+                 'appearance_similarity', 'detector_score', 'visible', 'covered_by_person']
 NUM_FEATURES = len(FEATURE_NAMES)
 
 # a shift of 5 object-widths is already "clearly moved"; clipping keeps one far re-identification from
@@ -40,4 +40,5 @@ def build_features(saved, image_width, image_height):
     shift = np.clip(shift, -MAX_SHIFT, MAX_SHIFT)
 
     return np.array(normalized_box + [shift[0], shift[1], saved.similarity, saved.score,
-                                      1.0 if saved.visible else 0.0], dtype=np.float32)
+                                      1.0 if saved.visible else 0.0,
+                                      1.0 if saved.covered else 0.0], dtype=np.float32)

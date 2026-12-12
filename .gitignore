@@ -14,3 +14,5 @@ data/synthetic/
 
 # the GRU trained on all 30 recorded clips, small enough to ship so the demo runs without training
 !models/*.pt
+# fine-tuned detectors are ~75 MB each, rebuilt with scripts/finetune_detector.py instead of committed
+models/detector_*.pt

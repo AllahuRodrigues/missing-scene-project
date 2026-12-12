@@ -36,6 +36,9 @@ def parse_args():
     parser = argparse.ArgumentParser(description='Leave-one-location-out evaluation')
     parser.add_argument('--sequences-dir', default='outputs/real_sequences')
     parser.add_argument('--out-dir', default='outputs/crossval')
+    parser.add_argument('--fold-sequences', nargs='*', default=[],
+                        help='location=folder pairs: test that location on sequences from that folder (made with a '
+                             'detector that never saw it), and train its GRU on the other locations from the same folder')
     # same defaults as train_gru.py, decided before we had any real clips
     parser.add_argument('--epochs', type=int, default=60)
     parser.add_argument('--batch-size', type=int, default=16)
@@ -136,6 +139,10 @@ def score(clips, predict):
 def main():
     args = parse_args()
     clips = load_all(args.sequences_dir)
+    # with a fine-tuned detector per held-out location, each fold has its own set of sequences
+    fold_clips = {loc: load_all(folder) for loc, folder in (pair.split('=') for pair in args.fold_sequences)}
+    if fold_clips:
+        clips = [c for loc in sorted(fold_clips) for c in fold_clips[loc] if c['location'] == loc]
     locations = sorted({c['location'] for c in clips})
     hyper = SimpleNamespace(epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, momentum=args.momentum,
                             weight_decay=args.weight_decay, hidden_size=args.hidden_size, seed=args.seed,
@@ -144,7 +151,8 @@ def main():
     # one GRU per held-out location, trained only on the other two
     model_for_location = {}
     for location in locations:
-        train = training_sequences([c for c in clips if c['location'] != location])
+        source = fold_clips.get(location, clips)
+        train = training_sequences([c for c in source if c['location'] != location])
         checkpoint = fit(train, [], hyper, os.path.join(args.out_dir, 'fold_' + location), verbose=False)
         model_for_location[location] = load_checkpoint(checkpoint)
         print('fold {}: GRU trained on {} object sequences from the other locations'.format(location, len(train)))

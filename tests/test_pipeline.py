@@ -63,3 +63,11 @@ def test_moving_textured_object_is_not_mistaken_for_camera_motion():
     checker.set_reference(reference, [np.array([20, 40, 140, 160.])])
     result = checker.check(moved, [np.array([180, 60, 300, 180.])])
     assert not result.moved
+
+
+def test_person_over_the_spot_counts_as_covered():
+    from scene_memory.pipeline import covered_by
+    spot = np.array([100, 100, 200, 200.])
+    assert covered_by(spot, [np.array([150, 0, 400, 480.])], 0.25)        # covers half of it
+    assert not covered_by(spot, [np.array([190, 0, 400, 480.])], 0.25)    # only a sliver
+    assert not covered_by(spot, [], 0.25)

@@ -36,9 +36,28 @@ def pick_device(name='auto'):
     return torch.device('cpu')
 
 
+def load_finetuned(path):
+    '''
+    Arg(s):
+        path : str checkpoint written by scripts/finetune_detector.py
+    Returns:
+        torch.nn.Module : Faster R-CNN with a box head for our classes
+        list[str] : class names, index 0 is background
+    '''
+    checkpoint = torch.load(path, map_location='cpu')
+    if checkpoint['base'] != 'fasterrcnn_mobilenet_v3_large_fpn':
+        raise ValueError('unknown base detector: {}'.format(checkpoint['base']))
+    # same architecture, only the last classification layer is sized for our classes; the weights come
+    # from the checkpoint, so nothing is downloaded here
+    model = torchvision.models.detection.fasterrcnn_mobilenet_v3_large_fpn(
+        weights=None, weights_backbone=None, num_classes=len(checkpoint['categories']))
+    model.load_state_dict(checkpoint['model_state'])
+    return model, checkpoint['categories']
+
+
 class ObjectDetector:
 
-    def __init__(self, model_name, min_score, tracked_classes, device, min_box_area=0.0):
+    def __init__(self, model_name, min_score, tracked_classes, device, min_box_area=0.0, checkpoint=''):
         '''
         Arg(s):
             model_name : str
@@ -49,9 +68,13 @@ class ObjectDetector:
                 COCO class names we keep
             device : torch.device
             min_box_area : float detections with a smaller box (in pixels) are dropped
+            checkpoint : str optional detector fine-tuned on our own objects (scripts/finetune_detector.py);
+                its class list replaces COCO's
         '''
         detection = torchvision.models.detection
-        if model_name == 'fasterrcnn_mobilenet_v3_large_fpn':
+        if checkpoint:
+            self.model, self.categories = load_finetuned(checkpoint)
+        elif model_name == 'fasterrcnn_mobilenet_v3_large_fpn':
             weights = detection.FasterRCNN_MobileNet_V3_Large_FPN_Weights.DEFAULT
             self.model = detection.fasterrcnn_mobilenet_v3_large_fpn(weights=weights)
         elif model_name == 'fasterrcnn_resnet50_fpn_v2':
@@ -59,6 +82,9 @@ class ObjectDetector:
             self.model = detection.fasterrcnn_resnet50_fpn_v2(weights=weights)
         else:
             raise ValueError('unknown detector: {}'.format(model_name))
+        if not checkpoint:
+            # the model outputs class indices, the weights carry the COCO names in the same order
+            self.categories = weights.meta['categories']
 
         # eval mode turns off training-only behavior; we never update the detector
         self.model.eval().to(device)
@@ -66,8 +92,6 @@ class ObjectDetector:
         self.min_score = min_score
         self.min_box_area = min_box_area
         self.tracked_classes = set(tracked_classes)
-        # the model outputs class indices, the weights carry the COCO names in the same order
-        self.categories = weights.meta['categories']
 
     @torch.no_grad()
     def detect(self, frame_rgb):

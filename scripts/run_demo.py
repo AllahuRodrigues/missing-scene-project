@@ -39,6 +39,8 @@ def parse_args():
     parser.add_argument('--out-dir', default='outputs/demo')
     parser.add_argument('--detector', default=Config.detector_name,
                         choices=['fasterrcnn_mobilenet_v3_large_fpn', 'fasterrcnn_resnet50_fpn_v2'])
+    parser.add_argument('--detector-checkpoint', default='',
+                        help='detector fine-tuned on our objects, e.g. models/detector_all_locations.pt')
     parser.add_argument('--device', default='auto')
     parser.add_argument('--process-fps', type=float, default=Config.process_fps)
     parser.add_argument('--no-camera-check', action='store_true',
@@ -68,7 +70,8 @@ def frame_source(args, config):
 
 def main():
     args = parse_args()
-    config = Config(detector_name=args.detector, process_fps=args.process_fps)
+    config = Config(detector_name=args.detector, process_fps=args.process_fps,
+                    detector_checkpoint=args.detector_checkpoint)
     if args.before:
         # everything in the before video is "the scene as it was"
         config.setup_seconds = video_duration(args.before)

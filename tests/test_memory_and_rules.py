@@ -133,3 +133,22 @@ def test_something_carried_through_the_frame_is_not_a_new_object():
     for k in range(int(config.new_object_seconds * config.process_fps)):
         result = step(memory, rules, t + 1.0 + k * 0.1, [BAG_A])
     assert len(result) == 1 and result[0][0].is_new
+
+
+def test_missing_clock_pauses_while_a_person_stands_in_the_spot():
+    memory, rules, config = make()
+    for k in range(3):
+        step(memory, rules, k * 0.1, [BAG_A])
+    # someone stands in front of the bag for 5 seconds: blocked, not gone
+    for k in range(50):
+        objects = memory.update([], [], np.zeros((0, 512)), 0.3 + k * 0.1)
+        objects[0].covered = True
+        state = rules.update(objects[0], 0.3 + k * 0.1)
+        assert state == UNCHANGED
+    # they walk away and the bag really isn't there: the clock runs again and it's gone after missing_seconds
+    t = 5.3
+    while t < 5.3 + config.missing_seconds + 0.2:
+        objects = memory.update([], [], np.zeros((0, 512)), t)
+        state = rules.update(objects[0], t)
+        t += 0.1
+    assert state == NOT_VISIBLE

@@ -46,9 +46,27 @@ class FrameResult:
     n_inliers: int
 
 
+def covered_by(box, people, fraction):
+    '''
+    Arg(s):
+        box : numpy[float] where the object was, in image pixels
+        people : list[numpy[float]] person boxes
+        fraction : float how much of the box a person has to cover
+    Returns:
+        bool : a person is standing in front of that spot
+    '''
+    area = max((box[2] - box[0]) * (box[3] - box[1]), 1.0)
+    for person in people:
+        overlap = (max(0.0, min(box[2], person[2]) - max(box[0], person[0])) *
+                   max(0.0, min(box[3], person[3]) - max(box[1], person[1])))
+        if overlap / area >= fraction:
+            return True
+    return False
+
+
 class ScenePipeline:
 
-    def __init__(self, config, detector, encoder, use_camera_check=True, gru_detector=None):
+    def __init__(self, config, detector, encoder, use_camera_check=True, gru_detector=None, person_detector=None):
         '''
         Arg(s):
             config : Config
@@ -56,11 +74,14 @@ class ScenePipeline:
             encoder : object with encode(frame_rgb, boxes) -> N x 512 features
             use_camera_check : bool turn off for a camera we know is fixed (it is the slowest step)
             gru_detector : GRUChangeDetector or None
+            person_detector : object with detect(frame_rgb) -> person detections, or None to skip the
+                blocked-or-gone check
         '''
         self.config = config
         self.detector = detector
         self.encoder = encoder
         self.gru_detector = gru_detector
+        self.person_detector = person_detector
         self.memory = SceneMemory(config)
         self.rules = RuleBasedChangeDetector(config)
         self.camera = CameraMotionChecker(config) if use_camera_check else None
@@ -107,6 +128,15 @@ class ScenePipeline:
         reference_boxes = [transform_box(d.box, H) for d in detections]
         saved_objects = self.memory.update(detections, reference_boxes, appearances, time_s)
 
+        # only when something is missing do we look for people, so frames where everything is in place
+        # don't pay for a second detector pass
+        missing = [s for s in saved_objects if not s.visible]
+        if missing and self.person_detector is not None:
+            people = [d.box for d in self.person_detector.detect(frame_rgb)]
+            for saved in missing:
+                saved.covered = covered_by(transform_box(saved.last_box, H_inverse), people,
+                                           self.config.person_cover_fraction)
+
         width, height = self.image_size
         results = []
         for saved in saved_objects:
@@ -152,7 +182,11 @@ def build_pipeline(config, device='auto', use_camera_check=True, checkpoint=None
 
     torch_device = pick_device(device)
     detector = ObjectDetector(config.detector_name, config.min_detection_score, config.tracked_classes,
-                              torch_device, config.min_box_area)
+                              torch_device, config.min_box_area, config.detector_checkpoint)
     encoder = AppearanceEncoder(torch_device)
     gru_detector = GRUChangeDetector(checkpoint) if checkpoint else None
-    return ScenePipeline(config, detector, encoder, use_camera_check, gru_detector)
+    # the stock COCO detector knows people; our fine-tuned one only knows our three objects
+    person_detector = None
+    if config.occlusion_check:
+        person_detector = ObjectDetector('fasterrcnn_mobilenet_v3_large_fpn', 0.5, ('person',), torch_device)
+    return ScenePipeline(config, detector, encoder, use_camera_check, gru_detector, person_detector)

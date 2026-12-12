@@ -29,6 +29,8 @@ def parse_args():
     parser.add_argument('--clips', default='data/clips.csv')
     parser.add_argument('--objects', default='data/objects.csv')
     parser.add_argument('--out-dir', default='outputs/sequences')
+    parser.add_argument('--detector-checkpoint', default='',
+                        help='detector fine-tuned on our objects (scripts/finetune_detector.py)')
     parser.add_argument('--carried-only', action='store_true',
                         help='remember only things people carry (no chairs / plants) and skip tiny boxes')
     parser.add_argument('--min-score', type=float, default=Config.min_detection_score,
@@ -111,6 +113,7 @@ def extract_clip(clip, annotations, config, args):
 def main():
     args = parse_args()
     config = Config(detector_name=args.detector, min_detection_score=args.min_score)
+    config.detector_checkpoint = args.detector_checkpoint
     if args.carried_only:
         config.tracked_classes = CARRIED_CLASSES
         config.min_box_area = 600.0
