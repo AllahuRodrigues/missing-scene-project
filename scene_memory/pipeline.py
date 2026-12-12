@@ -152,7 +152,7 @@ def build_pipeline(config, device='auto', use_camera_check=True, checkpoint=None
 
     torch_device = pick_device(device)
     detector = ObjectDetector(config.detector_name, config.min_detection_score, config.tracked_classes,
-                              torch_device)
+                              torch_device, config.min_box_area)
     encoder = AppearanceEncoder(torch_device)
     gru_detector = GRUChangeDetector(checkpoint) if checkpoint else None
     return ScenePipeline(config, detector, encoder, use_camera_check, gru_detector)

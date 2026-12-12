@@ -98,6 +98,32 @@ def match_detections(objects, detections, reference_boxes, appearances, config):
     return matches, unmatched
 
 
+def suppress_duplicates(unmatched, matched, detections, reference_boxes, duplicate_iou):
+    '''
+    Non-maximal suppression across classes (lecture 14) for the detections that matched nothing
+
+    The detector runs NMS separately for each class, so one bottle can come back as a "bottle" box and a
+    "vase" box on top of each other. On our clips that second box turned into a fake "new object" every time.
+    A leftover box sitting on a box that already matched a remembered object is that object again, and of
+    several leftover boxes on top of each other we keep the most confident one.
+
+    Arg(s):
+        unmatched : list[int] detection indices that matched no saved object
+        matched : list[int] detection indices that did
+        detections : list[Detection]
+        reference_boxes : list[numpy[float]]
+        duplicate_iou : float overlap above which two boxes are the same thing
+    Returns:
+        list[int] : the unmatched detections that are really something else
+    '''
+    kept = []
+    for j in sorted(unmatched, key=lambda j: -detections[j].score):
+        if any(box_iou(reference_boxes[j], reference_boxes[k]) >= duplicate_iou for k in matched + kept):
+            continue
+        kept.append(j)
+    return kept
+
+
 class SceneMemory:
 
     def __init__(self, config):
@@ -140,6 +166,8 @@ class SceneMemory:
             # re-normalize so the dot product stays a cosine similarity
             saved.appearance = updated / max(np.linalg.norm(updated), 1e-12)
 
+        unmatched = suppress_duplicates(unmatched, [j for _, j, _ in matches], detections, reference_boxes,
+                                        self.config.duplicate_iou)
         self._update_pending([detections[j] for j in unmatched],
                              [reference_boxes[j] for j in unmatched],
                              [appearances[j] for j in unmatched], time_s)
@@ -179,7 +207,13 @@ class SceneMemory:
         # candidates that were not seen this frame are dropped: they must be seen in consecutive frames
         self.pending = []
         for candidate in still_pending:
-            if candidate.count >= self.config.confirm_frames:
+            # something showing up mid-clip has to stay in view for new_object_seconds before we call it new:
+            # on our clips most fake "new objects" were things a person carried through the frame, detected
+            # for 3 frames as they walked past and then gone (visible in ~11% of the frames after)
+            needed = self.config.confirm_frames
+            if candidate.first_time >= self.config.setup_seconds:
+                needed = max(needed, int(round(self.config.new_object_seconds * self.config.process_fps)))
+            if candidate.count >= needed:
                 self.objects.append(SavedObject(
                     object_id=self.next_id,
                     class_name=candidate.class_name,

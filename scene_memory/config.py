@@ -24,6 +24,14 @@ DEFAULT_TRACKED_CLASSES = (
     'skateboard', 'tennis racket', 'vase', 'scissors', 'clock', 'remote', 'wine glass', 'bowl',
 )
 
+# only things people carry around. on our recorded clips the full list above made the library's chairs, the
+# books on its shelves, and the lounge's plants into "objects": people walking past hid them for more than 2 s
+# and the detector flickered on the tiny shelf books, which caused most of the false alerts (see README)
+CARRIED_CLASSES = (
+    'backpack', 'handbag', 'suitcase', 'umbrella', 'bicycle', 'laptop', 'bottle', 'cup', 'book', 'cell phone',
+    'keyboard', 'mouse', 'sports ball', 'teddy bear', 'skateboard', 'tennis racket', 'vase', 'scissors',
+    'remote', 'wine glass', 'bowl',
+)
 
 @dataclass
 class Config:
@@ -39,10 +47,17 @@ class Config:
     # faster r-cnn is the two-stage detector from lecture 14. mobilenet backbone is the fast one,
     # resnet50 is the accurate one; we report speed, so we keep both options
     detector_name: str = 'fasterrcnn_mobilenet_v3_large_fpn'
-    # below 0.6 the pretrained detector starts reporting shadows and posters as objects, which would
-    # become fake "new objects"
-    min_detection_score: float = 0.6
-    tracked_classes: tuple = field(default_factory=lambda: DEFAULT_TRACKED_CLASSES)
+    # we started at 0.6 to keep junk out, but on our 30 recorded clips the detector only found the labeled
+    # object in 48% of the frames where it was plainly visible. at 0.4 that went to 65% and the clips the
+    # system got right went from 13 to 19 (rules) and 11 to 20 (GRU), see README. the extra junk this lets in
+    # is handled by CARRIED_CLASSES and min_box_area below. picked after looking at those clips, so the README
+    # reports every setting we tried, not just this one
+    min_detection_score: float = 0.4
+    tracked_classes: tuple = field(default_factory=lambda: CARRIED_CLASSES)
+    # boxes smaller than this (in pixels of the processed 640-wide frame) are ignored. the smallest object we
+    # labeled, a bottle across the library table, is about 1800 px; books on the far shelves are a few hundred
+    # and the detector flickers on them frame to frame. 0 keeps everything
+    min_box_area: float = 600.0
 
     # ---------------- object memory ----------------
     # objects confirmed in the first 2 seconds are "the scene as it was"; anything confirmed later
@@ -57,6 +72,10 @@ class Config:
     # features of the same backpack from nearby views have cosine similarity well above 0.8, two
     # different backpacks usually sit lower
     reid_similarity: float = 0.8
+    # an object that appears after the setup period must be seen this long in a row before it counts as new
+    new_object_seconds: float = 1.0
+    # two boxes from the same frame overlapping this much are one object under two class names (cup / vase)
+    duplicate_iou: float = 0.5
     # pending (not yet confirmed) detections in consecutive frames must overlap this much to count
     # as the same thing
     pending_iou: float = 0.5

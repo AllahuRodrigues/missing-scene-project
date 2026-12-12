@@ -73,7 +73,8 @@ def test_object_appearing_after_setup_is_new():
     for k in range(3):
         step(memory, rules, k * 0.1, [BAG_A])
     t = config.setup_seconds + 1.0
-    for k in range(3):
+    # after the setup period a new object has to stay in view for new_object_seconds
+    for k in range(int(config.new_object_seconds * config.process_fps)):
         result = step(memory, rules, t + k * 0.1, [BAG_A, BAG_B], feature_index=0)
     assert len(result) == 2
     assert result[0][0].is_new is False and result[1][0].is_new is True
@@ -106,3 +107,29 @@ def test_different_name_far_away_is_not_matched():
     detection = Detection(BAG_B, 'handbag', 0.8)
     objects = memory.update([detection], [detection.box], np.stack([unit_feature(0)]), 0.4)
     assert not objects[0].visible
+
+
+def test_same_object_under_two_class_names_is_not_a_new_object():
+    memory, rules, config = make()
+    for k in range(3):
+        step(memory, rules, k * 0.1, [BAG_A])
+    # the detector also boxes the bag as a "suitcase" on top of the backpack box, every frame after setup
+    t = config.setup_seconds + 1.0
+    for k in range(5):
+        detections = [Detection(BAG_A, 'backpack', 0.9), Detection(BAG_A + 3, 'suitcase', 0.5)]
+        features = np.stack([unit_feature(0), unit_feature(1)])
+        objects = memory.update(detections, [d.box for d in detections], features, t + k * 0.1)
+    assert len(objects) == 1
+
+
+def test_something_carried_through_the_frame_is_not_a_new_object():
+    memory, rules, config = make()
+    t = config.setup_seconds + 1.0
+    # seen for 5 frames (0.5 s) while being carried past, then gone
+    for k in range(5):
+        step(memory, rules, t + k * 0.1, [BAG_B])
+    assert memory.objects == []
+    # something put down and left there for a full second does count
+    for k in range(int(config.new_object_seconds * config.process_fps)):
+        result = step(memory, rules, t + 1.0 + k * 0.1, [BAG_A])
+    assert len(result) == 1 and result[0][0].is_new

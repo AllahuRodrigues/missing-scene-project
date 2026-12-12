@@ -38,7 +38,7 @@ def pick_device(name='auto'):
 
 class ObjectDetector:
 
-    def __init__(self, model_name, min_score, tracked_classes, device):
+    def __init__(self, model_name, min_score, tracked_classes, device, min_box_area=0.0):
         '''
         Arg(s):
             model_name : str
@@ -48,6 +48,7 @@ class ObjectDetector:
             tracked_classes : tuple[str]
                 COCO class names we keep
             device : torch.device
+            min_box_area : float detections with a smaller box (in pixels) are dropped
         '''
         detection = torchvision.models.detection
         if model_name == 'fasterrcnn_mobilenet_v3_large_fpn':
@@ -63,6 +64,7 @@ class ObjectDetector:
         self.model.eval().to(device)
         self.device = device
         self.min_score = min_score
+        self.min_box_area = min_box_area
         self.tracked_classes = set(tracked_classes)
         # the model outputs class indices, the weights carry the COCO names in the same order
         self.categories = weights.meta['categories']
@@ -86,6 +88,7 @@ class ObjectDetector:
                                      output['labels'].cpu().numpy(),
                                      output['scores'].cpu().numpy()):
             class_name = self.categories[int(label)]
-            if score >= self.min_score and class_name in self.tracked_classes:
+            area = (box[2] - box[0]) * (box[3] - box[1])
+            if score >= self.min_score and class_name in self.tracked_classes and area >= self.min_box_area:
                 detections.append(Detection(box.astype(np.float64), class_name, float(score)))
         return detections
