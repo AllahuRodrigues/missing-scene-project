@@ -120,6 +120,11 @@ def main():
             index += 1
         capture.release()
 
+    # stop before overwriting the shipped labels with an empty file
+    if kept == 0:
+        sys.exit('no videos found, so no frames were labeled and {} was left as it is. Put the 30 videos in '
+                 '../clips/ first.'.format(args.out))
+
     with open(args.out, 'w', newline='') as handle:
         writer = csv.writer(handle)
         writer.writerow(['clip_id', 'location', 'time_s', 'frame', 'class_name', 'x1', 'y1', 'x2', 'y2'])

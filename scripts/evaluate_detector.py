@@ -67,6 +67,16 @@ def main():
             frames.setdefault(row['frame'], []).append(
                 (row['class_name'], np.array([float(row[k]) for k in ('x1', 'y1', 'x2', 'y2')])))
 
+    # both come from earlier steps that need the videos, so say which step is missing instead of crashing
+    for location in sorted(by_location):
+        path = os.path.join(args.models_dir, 'detector_test_{}.pt'.format(location))
+        if not os.path.exists(path):
+            sys.exit('missing {}. Train it first with scripts/finetune_detector.py (see the README).'.format(path))
+    frame = next(iter(next(iter(by_location.values()))))
+    if not os.path.exists(os.path.join(args.frames_dir, frame)):
+        sys.exit('no frames in {}. Run scripts/make_detector_labels.py with the videos in ../clips/ first.'.format(
+            args.frames_dir))
+
     device = pick_device()
     coco = ObjectDetector('fasterrcnn_mobilenet_v3_large_fpn', args.min_score, CARRIED_CLASSES, device, 600.0)
     results = {}

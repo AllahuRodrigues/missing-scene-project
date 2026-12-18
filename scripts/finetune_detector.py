@@ -107,6 +107,11 @@ def main():
     frames = load_frames(args.labels, args.frames_dir, set(args.train_locations))
     if not frames:
         sys.exit('no labeled frames for {}'.format(args.train_locations))
+    # the frames come from make_detector_labels.py, which needs the 30 videos (not in the zip, too big)
+    missing = [path for path, _, _ in frames if not os.path.exists(path)]
+    if missing:
+        sys.exit('{} of {} training frames are missing (first: {}). Run scripts/make_detector_labels.py with the '
+                 'videos in ../clips/ first.'.format(len(missing), len(frames), missing[0]))
     print('{} training frames from {}'.format(len(frames), ', '.join(args.train_locations)))
 
     model = build_model().to(device)
