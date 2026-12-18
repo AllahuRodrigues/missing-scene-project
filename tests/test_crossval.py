@@ -38,3 +38,17 @@ def test_strict_count_drops_clips_with_clutter_alerts():
     # a clip whose own object is right still fails the strict count if anything else raised an alert
     table = story_table([('a', 'none', 'right', 0), ('b', 'occluded', 'right', 2), ('c', 'moved', 'wrong', 0)])
     assert table['all']['right'] == 2 and table['all']['right_no_clutter_alerts'] == 1
+
+
+def test_delay_from_pickup_counts_reports_made_mid_carry():
+    from scripts.evaluate import evaluate_method
+    times = np.arange(10) * 1.0
+    obj = {'annotation_id': 'obj', 'is_new': False, 'event': 'moved', 'change_time': 6.0, 'times': times,
+           'labels': np.array([0] * 4 + [-1] * 2 + [1] * 4), 'states': np.array([0] * 5 + [1] * 5)}
+    clip_data = {'clip_id': 'c', 'duration': 10.0, 'annotations': [{'object_id': 'obj', 'event': 'moved'}],
+                 'objects': [obj]}
+    result = evaluate_method([clip_data], lambda o: o['states'], {('c', 'obj'): 4.0})
+    # reported at 5 s: 1 s after pick-up, before the 6 s set-down, which the set-down delay can only call 0
+    assert result['delay_from_pickup_s']['moved']['mean'] == 1.0
+    assert result['reported_before_set_down'] == 1
+    assert result['mean_delay_s'] == 0.0

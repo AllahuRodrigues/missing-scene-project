@@ -39,19 +39,22 @@ def load_clips(sequences_dir, split):
     return clips
 
 
-def evaluate_method(clips, predict):
+def evaluate_method(clips, predict, pickups=None):
     '''
     Computes every metric for one method
 
     Arg(s):
         clips : list[dict] from extract_sequences.py
         predict : function(object dict) -> numpy[int] predicted states per frame
+        pickups : dict[(clip_id, object_id), float] or None, when someone picked each changed object up
     Returns:
         dict : all metrics for one method
     '''
     y_true, y_pred = [], []
     alerts, no_change_minutes = 0, 0.0
     delays, missed = [], 0
+    # from set-down alone hides that moves get reported mid-carry (each scores 0 s), so also time it from pick-up
+    from_pickup, before_set_down = {'moved': [], 'removed': []}, 0
 
     for clip in clips:
         # any alert in a no-change clip is false, occlusion clips included on purpose since they trip the rules
@@ -73,6 +76,12 @@ def evaluate_method(clips, predict):
                     missed += 1
                 else:
                     delays.append(delay)
+                pickup = (pickups or {}).get((clip['clip_id'], obj['annotation_id']))
+                if pickup is not None:
+                    first = detection_delay(obj['times'], predictions, true_state, pickup)
+                    if first is not None:
+                        from_pickup[obj['event']].append(first)
+                        before_set_down += int(pickup + first < obj['change_time'])
 
         # changes the tracker never saved count as missed so they don't silently drop out of the results
         saved_ids = {obj['annotation_id'] for obj in clip['objects']}
@@ -89,7 +98,11 @@ def evaluate_method(clips, predict):
         'mean_delay_s': float(np.mean(delays)) if delays else None,
         'median_delay_s': float(np.median(delays)) if delays else None,
         'changes_detected': len(delays),
-        'changes_missed': missed}
+        'changes_missed': missed,
+        'delay_from_pickup_s': {event: {'mean': float(np.mean(d)) if d else None,
+                                        'median': float(np.median(d)) if d else None, 'changes': len(d)}
+                                for event, d in from_pickup.items()},
+        'reported_before_set_down': before_set_down}
 
 
 def new_object_scores(clips):
