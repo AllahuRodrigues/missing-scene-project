@@ -36,7 +36,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-That should end with `37 passed`. The tests use a fake detector, so they download nothing.
+That should end with `38 passed`. The tests use a fake detector, so they download nothing.
 
 ```bash
 python scripts/make_synthetic_clips.py
@@ -60,10 +60,23 @@ python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV
 Someone sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. The
 other two are `sample_clips/lounge_bottle_still_1.MOV` (bottle moved) and
 `sample_clips/library_backpack_removed_1.MOV` (backpack taken). Without a GPU the demo is slower (about
-0.6 s a frame on CPU) but works the same.
+1.2 s a frame on an M1 Max CPU) but works the same. These two models trained on all 30 clips, these three
+included, so this shows the system working, not a held-out test.
 
-Redoing the full results needs all 30 videos in a `clips/` folder next to this one (see
-[Train and evaluate](#train-and-evaluate)). Any video that isn't there gets skipped with a message.
+To get the report's main table (Table 4) back from the object sequences and GRUs we saved for each fold, no
+videos needed, in under a minute:
+
+```bash
+python scripts/crossval.py --fold-sequences courtyard=results/sequences/courtyard library=results/sequences/library lounge=results/sequences/lounge --gru-dir results/gru_folds --out-dir outputs/table4
+```
+
+It should print 28/30 clips right for the rules and 27/30 for the GRU, macro-F1 0.884 and 0.827, then the
+stricter counts (20/30 and 15/30) and the labeled-objects-only macro-F1 (0.970 and 0.979). Leave out
+`--gru-dir` and it trains the three GRUs again first, which gives the same numbers on our machine.
+
+Redoing everything from the videos needs all 30 of them in a `clips/` folder next to this one (about 500 MB,
+not in the zip; see [Train and evaluate](#train-and-evaluate)). Without them those scripts stop with a
+message saying what's missing.
 
 ## What you see when it runs
 
@@ -157,15 +170,26 @@ blocked-or-gone check:
 | taken away (7) | 7 | 7 |
 | new (4) | 2 | 2 |
 | tracker never found the changed object | 2 clips | 2 clips |
+| clips right with no alert on any other object | 20 | 15 |
 | per-frame macro-F1 | 0.88 | 0.83 |
+| per-frame macro-F1, the labeled object only | 0.97 | 0.98 |
 | false alerts per minute on clips where nothing changed | 0.7 | 5.8 |
 
 The only two clips both methods miss are the courtyard "book added" ones. The fine-tuned detector finds that
 book only 39% of the time outdoors, so it never gets saved as a new object.
 
-The rules win, and we think that's the honest answer to the proposal's question. Once the system knows a
-person is standing in the spot, "blocked or gone" is pretty much one line of logic. The GRU has to learn that
-from about 55 object sequences per fold and doesn't fully get there: it raises 8x the false alerts. The
+The rules win overall, but look at where. We only labeled the one object per clip that changes, and on those
+30 objects the two tie (macro-F1 0.97 vs 0.98). The gap comes from everything else the tracker saved, resting
+objects and detector mistakes, which we assume never change. Every one of the rules' wrong "moved" and "not
+visible" frames is on one of those, and the GRU flags them a lot more: 17 alerts on the no-change and
+someone-in-front clips against 2, and 16 of its 17 are on unlabeled objects. The "clips right" count only
+checks the labeled object, so the stricter count (no alert on anything else either) is 20 for the rules and
+15 for the GRU.
+
+Once the system knows a person is standing in the spot, "blocked or gone" is pretty much one line of logic.
+The GRU has to learn that from 17 or 18 sequences of a changing object per fold (out of 55 to 57 sequences in
+total) and doesn't fully get there. Two things also tilt this toward the rules: we picked the pipeline's
+thresholds after looking at all 30 clips, and the clutter scores depend on our "it never changes" guess. The
 proposal said a loss to the rules is still useful if we can explain when temporal learning helps. Here it
 helped only when the input was missing that cue (see below), and stopped helping once the cue was there.
 
@@ -367,7 +391,8 @@ Everything lands in `outputs/demo/`: `annotated.mp4`, `summary.png`, `states.csv
 frame), and `events.csv` (just the changes). Add `--no-camera-check` if the camera is definitely fixed, and
 `--method gru --checkpoint models/gru_all_clips.pt` to show the GRU's answers instead of the rules. That
 checkpoint is the GRU trained on all 30 of our clips, so it works without training anything. On our objects,
-add `--detector-checkpoint models/detector_all_locations.pt` after building it (see below).
+add `--detector-checkpoint models/detector_all_locations.pt` (in the submission zip; on GitHub you rebuild it,
+see below).
 
 ## Label the clips
 
@@ -442,7 +467,8 @@ python scripts/crossval.py --fold-sequences courtyard=outputs/seq_courtyard libr
 ```
 
 The demo detector is trained on all three places (`--train-locations courtyard library lounge --out
-models/detector_all_locations.pt`). The detectors are 76 MB each, so they're rebuilt, not committed.
+models/detector_all_locations.pt`). The detectors are 76 MB each, so they're not in git. The submission zip
+has `detector_all_locations.pt`; the three per-place ones are rebuilt with the commands above.
 
 GRU training settings: SGD with learning rate 0.05, momentum 0.9, weight decay 5e-4, batch size 16, 60 epochs,
 GRU hidden size 32, seed 480. The cross-entropy loss is weighted by 1 / how often each state shows up,
@@ -509,10 +535,17 @@ only show the pipeline works from start to finish.
   so neither courtyard "book added" clip works. More outdoor training frames would be the fix.
 - If someone stands in front of an object and it really is taken during that time, the person check holds the
   alert until they step away.
-- New-object reports are still the weakest output: 2 right out of 14. Most of the fake ones are short-lived
+- New-object reports are still the weakest output: 2 right out of 13. Most of the fake ones are short-lived
   detections near people.
+- Only the one object that changes in each clip is labeled. Every other object is assumed to stay put, so the
+  per-frame scores on those objects rest on that guess.
+- Every clip was filmed with the phone on a fixed stand. The camera check has only been tested on the synthetic
+  clips with a slow pan, never on real camera movement.
+- No clip has two similar-looking objects of the same kind. Two identical bottles could swap identities
+  through the appearance match, and we haven't tested it.
 - 30 clips in 3 places is small. One clip is 3 percentage points.
-- The proposal's 1D temporal-convolution baseline ("if time permits") isn't implemented.
+- The proposal's 1D temporal-convolution baseline ("if time permits") isn't implemented, and neither are the
+  SceneDiff and TAO evaluations.
 
 ## Files
 
@@ -542,4 +575,7 @@ only show the pipeline works from start to finish.
 | `scripts/finetune_detector.py` | fine-tunes the detector on our backpack, bottle, book |
 | `scripts/evaluate_detector.py` | detector recall on places it never trained on |
 | `models/gru_all_clips.pt` | the GRU trained on all 30 clips, for the demo |
+| `results/sequences/<place>/` | every clip's object sequences, from the detector that never saw `<place>` |
+| `results/gru_folds/fold_<place>/` | the GRU tested on `<place>`, with its training log |
+| `results/detector_results.json` | the numbers behind the detector recall table |
 | `scripts/make_synthetic_clips.py` | fake clips for the smoke test |

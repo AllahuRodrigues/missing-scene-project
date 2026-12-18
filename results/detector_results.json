@@ -1,0 +1,68 @@
+{
+  "courtyard": {
+    "coco": {
+      "recall": {
+        "book": 0.21610169491525424,
+        "bottle": 0.4482758620689655,
+        "backpack": 0.33047210300429186,
+        "all": 0.3356164383561644
+      },
+      "extra_boxes_per_frame": 0.27586206896551724,
+      "frames": 261
+    },
+    "finetuned": {
+      "recall": {
+        "book": 0.3898305084745763,
+        "bottle": 1.0,
+        "backpack": 0.8197424892703863,
+        "all": 0.7452054794520548
+      },
+      "extra_boxes_per_frame": 1.739463601532567,
+      "frames": 261
+    }
+  },
+  "library": {
+    "coco": {
+      "recall": {
+        "book": 0.7232142857142857,
+        "bottle": 0.6209677419354839,
+        "backpack": 0.2897196261682243,
+        "all": 0.5510204081632653
+      },
+      "extra_boxes_per_frame": 8.665322580645162,
+      "frames": 248
+    },
+    "finetuned": {
+      "recall": {
+        "book": 0.8571428571428571,
+        "bottle": 1.0,
+        "backpack": 0.9392523364485982,
+        "all": 0.934402332361516
+      },
+      "extra_boxes_per_frame": 3.1653225806451615,
+      "frames": 248
+    }
+  },
+  "lounge": {
+    "coco": {
+      "recall": {
+        "book": 0.6218905472636815,
+        "bottle": 1.0,
+        "backpack": 0.9414893617021277,
+        "all": 0.8610223642172524
+      },
+      "extra_boxes_per_frame": 1.160337552742616,
+      "frames": 237
+    },
+    "finetuned": {
+      "recall": {
+        "book": 0.9353233830845771,
+        "bottle": 1.0,
+        "backpack": 1.0,
+        "all": 0.9792332268370607
+      },
+      "extra_boxes_per_frame": 0.08860759493670886,
+      "frames": 237
+    }
+  }
+}

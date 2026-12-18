@@ -30,4 +30,11 @@ def test_clutter_alerts_are_counted_separately():
     event, outcome, clutter = clip_story(clip('none', [0, 0], clutter_states=[0, 2]), predict)
     assert outcome == 'right' and clutter == 1
     table = story_table([('a', 'none', 'right', 1), ('b', 'moved', 'never saw it', 0)])
-    assert table['all'] == {'clips': 2, 'right': 1, 'wrong': 0, 'never_saw_it': 1, 'clutter_alerts': 1}
+    assert table['all'] == {'clips': 2, 'right': 1, 'wrong': 0, 'never_saw_it': 1, 'right_no_clutter_alerts': 0,
+                            'clutter_alerts': 1}
+
+
+def test_strict_count_drops_clips_with_clutter_alerts():
+    # a clip whose own object is right still fails the strict count if anything else raised an alert
+    table = story_table([('a', 'none', 'right', 0), ('b', 'occluded', 'right', 2), ('c', 'moved', 'wrong', 0)])
+    assert table['all']['right'] == 2 and table['all']['right_no_clutter_alerts'] == 1

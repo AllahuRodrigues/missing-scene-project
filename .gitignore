@@ -18,3 +18,7 @@ data/synthetic/
 models/detector_*.pt
 *.MOV
 sample_clips/
+
+# the per-fold sequences and GRUs behind the report's Table 4, small enough to ship (about 3 MB)
+!results/**/*.pkl
+!results/**/*.pt

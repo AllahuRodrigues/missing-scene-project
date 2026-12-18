@@ -3,6 +3,11 @@ Leave-one-location-out evaluation of the rules and the GRU on our recorded clips
 Scores per frame (same as evaluate.py) and per clip (did it get the clip's story right).
 
     python scripts/crossval.py --sequences-dir outputs/real_sequences --out-dir outputs/crossval
+
+Our final numbers (report Table 4) from the shipped sequences and GRUs, no videos needed:
+
+    python scripts/crossval.py --fold-sequences courtyard=results/sequences/courtyard \
+        library=results/sequences/library lounge=results/sequences/lounge --gru-dir results/gru_folds
 '''
 import argparse
 import glob
@@ -38,6 +43,8 @@ def parse_args():
     parser.add_argument('--weight-decay', type=float, default=5e-4)
     parser.add_argument('--hidden-size', type=int, default=32)
     parser.add_argument('--seed', type=int, default=480)
+    parser.add_argument('--gru-dir', default='',
+                        help='load fold_<location>/best.pt from here instead of training, e.g. results/gru_folds')
     return parser.parse_args()
 
 
@@ -101,6 +108,8 @@ def story_table(stories):
                         'right': sum(1 for s in rows if s[2] == 'right'),
                         'wrong': sum(1 for s in rows if s[2] == 'wrong'),
                         'never_saw_it': sum(1 for s in rows if s[2] == 'never saw it'),
+                        # stricter: right AND no alert on any other object that was there from the start
+                        'right_no_clutter_alerts': sum(1 for s in rows if s[2] == 'right' and s[3] == 0),
                         'clutter_alerts': sum(s[3] for s in rows)}
     return table
 
@@ -122,7 +131,10 @@ def score(clips, predict):
     by_object = lambda obj: predict(obj['_clip'], obj)
     locations = sorted({c['location'] for c in clips})
     stories = [(c['clip_id'], *clip_story(c, lambda o, c=c: predict(c, o))) for c in clips]
+    # only the one object per clip we labeled; every other object is assumed to stay put, which is a guess
+    changed_only = [dict(c, objects=[o for o in c['objects'] if o['annotation_id'] is not None]) for c in clips]
     result = {'frames': evaluate_method(clips, by_object),
+              'frames_labeled_objects_only': evaluate_method(changed_only, by_object),
               'macro_f1_by_location': {loc: evaluate_method([c for c in clips if c['location'] == loc],
                                                             by_object)['macro_f1'] for loc in locations},
               'stories': story_table(stories),
@@ -136,10 +148,16 @@ def score(clips, predict):
 def main():
     args = parse_args()
     clips = load_all(args.sequences_dir)
+    for pair in args.fold_sequences:
+        if '=' not in pair or not os.path.isdir(pair.split('=', 1)[1]):
+            sys.exit('--fold-sequences wants location=folder with an existing folder, got {}'.format(pair))
     # each fold has its own sequences when the detector was fine-tuned without that location
     fold_clips = {loc: load_all(folder) for loc, folder in (pair.split('=') for pair in args.fold_sequences)}
     if fold_clips:
         clips = [c for loc in sorted(fold_clips) for c in fold_clips[loc] if c['location'] == loc]
+    if not clips:
+        sys.exit('no sequences found in {}. Run scripts/extract_sequences.py first (needs the videos), or use the '
+                 'shipped ones: see the README.'.format(args.sequences_dir))
     locations = sorted({c['location'] for c in clips})
     hyper = SimpleNamespace(epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, momentum=args.momentum,
                             weight_decay=args.weight_decay, hidden_size=args.hidden_size, seed=args.seed,
@@ -150,11 +168,21 @@ def main():
     for location in locations:
         source = fold_clips.get(location, clips)
         train = training_sequences([c for c in source if c['location'] != location])
-        checkpoint = fit(train, [], hyper, os.path.join(args.out_dir, 'fold_' + location), verbose=False)
+        n_changing = sum(1 for c in source if c['location'] != location for o in c['objects']
+                         if o['annotation_id'] is not None and (o['labels'] != NO_LABEL).any())
+        if args.gru_dir:
+            checkpoint = os.path.join(args.gru_dir, 'fold_' + location, 'best.pt')
+            if not os.path.exists(checkpoint):
+                sys.exit('missing {}'.format(checkpoint))
+            print('fold {}: loaded {}'.format(location, checkpoint))
+        else:
+            checkpoint = fit(train, [], hyper, os.path.join(args.out_dir, 'fold_' + location), verbose=False)
+            print('fold {}: GRU trained on {} object sequences from the other locations, {} of them the labeled '
+                  'object that changes'.format(location, len(train), n_changing))
         model_for_location[location] = load_checkpoint(checkpoint)
-        print('fold {}: GRU trained on {} object sequences from the other locations'.format(location, len(train)))
 
-    results = {'sequences_dir': args.sequences_dir, 'locations': locations, 'clips': len(clips), 'methods': {
+    results = {'sequences_dir': args.sequences_dir, 'fold_sequences': args.fold_sequences, 'gru_dir': args.gru_dir,
+               'locations': locations, 'clips': len(clips), 'methods': {
         'rules': score(clips, lambda clip, obj: obj['rule_states']),
         'gru': score(clips, lambda clip, obj: predict_sequence(model_for_location[clip['location']],
                                                                obj['features'])),
@@ -185,6 +213,11 @@ def markdown(results):
             s['all']['never_saw_it'], f['macro_f1'],
             '-' if rate is None else '{:.2f}'.format(rate), '-' if delay is None else '{:.2f}'.format(delay)))
     lines.append('')
+    for name, r in results['methods'].items():
+        lines.append('{}: clips right with no alert on any other object {}/{}, per-frame macro-F1 on the labeled '
+                     'objects only {:.3f}'.format(name, r['stories']['all']['right_no_clutter_alerts'],
+                                                  r['stories']['all']['clips'],
+                                                  r['frames_labeled_objects_only']['macro_f1']))
     for name, r in results['methods'].items():
         lines.append('{} macro-F1 by test location: {}'.format(name, ', '.join(
             '{} {:.2f}'.format(k, v) for k, v in r['macro_f1_by_location'].items())))
