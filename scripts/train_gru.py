@@ -18,7 +18,7 @@ import torch
 import torch.nn as nn
 
 from scene_memory.config import NO_LABEL, STATE_NAMES
-from scene_memory.features import FEATURE_NAMES, NUM_FEATURES
+from scene_memory.features import FEATURE_NAMES
 from scene_memory.gru_model import ChangeGRU, predict_sequence
 from scene_memory.metrics import confusion_matrix, macro_f1
 
@@ -71,7 +71,8 @@ def make_batch(sequences):
         torch.Tensor : B x T_max labels (NO_LABEL after the end)
     '''
     max_length = max(len(labels) for _, labels in sequences)
-    features = torch.zeros(len(sequences), max_length, NUM_FEATURES)
+    # width from the data, so sequences saved before the person flag (9 numbers, not 10) still train
+    features = torch.zeros(len(sequences), max_length, sequences[0][0].shape[1])
     labels = torch.full((len(sequences), max_length), NO_LABEL, dtype=torch.long)
     for i, (x, y) in enumerate(sequences):
         features[i, :len(y)] = torch.from_numpy(x)
@@ -121,7 +122,8 @@ def fit(train, val, args, out_dir, verbose=True):
                                      dtype=torch.float32)
     loss_function = nn.CrossEntropyLoss(weight=class_weights, ignore_index=NO_LABEL)
 
-    model = ChangeGRU(NUM_FEATURES, args.hidden_size, len(STATE_NAMES))
+    n_features = train[0][0].shape[1]
+    model = ChangeGRU(n_features, args.hidden_size, len(STATE_NAMES))
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=args.momentum,
                                 weight_decay=args.weight_decay)
 
@@ -156,9 +158,9 @@ def fit(train, val, args, out_dir, verbose=True):
             score = val_f1 if val else epoch
             if score > best_f1:
                 best_f1 = score
-                torch.save({'model_state': model.state_dict(), 'input_size': NUM_FEATURES,
+                torch.save({'model_state': model.state_dict(), 'input_size': n_features,
                             'hidden_size': args.hidden_size, 'num_states': len(STATE_NAMES),
-                            'feature_names': FEATURE_NAMES, 'epoch': epoch, 'val_macro_f1': val_f1,
+                            'feature_names': FEATURE_NAMES[:n_features], 'epoch': epoch, 'val_macro_f1': val_f1,
                             'hyperparameters': vars(args)}, best_path)
 
             if verbose and (epoch == 1 or epoch % 10 == 0 or epoch == args.epochs):
