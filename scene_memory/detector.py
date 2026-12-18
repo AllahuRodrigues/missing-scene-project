@@ -28,7 +28,7 @@ def pick_device(name='auto'):
     '''
     if name != 'auto':
         return torch.device(name)
-    # gpu is about 8x faster with the same detections (0.06 s vs 0.43 s per frame on an M-series mac)
+    # the gpu gives the same detections about 5x faster (71 ms vs 356 ms a frame on an M1 Max)
     if torch.cuda.is_available():
         return torch.device('cuda')
     if torch.backends.mps.is_available():

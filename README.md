@@ -7,22 +7,25 @@ backpack was next to the chair a minute ago. Every frame is brand new to it.
 
 So we built a camera that remembers. It watches a scene, saves every object it sees, and tells you when one
 moves, disappears, or shows up for the first time. The key idea is that it keeps where each object started
-separately from where it is now, so it can literally show you "it was here, now it's there."
+separately from where it is now, so it can show you "it was here, now it's there."
 
 ![Our lounge clip after the bottle was moved: a faded ghost of the bottle stays where it was, an arrow points to where it is now, and the memory panel on the right lists it as moved](docs/real_demo_frame.jpg)
 
-*One of our 30 recorded clips (the lounge, 1080p phone video). Someone walks in and moves the bottle across
-the table. The GRU calls it moved at 8.7 s, while the person is still at the table.*
+*One of our 30 recorded clips (the lounge, 1080p phone video), run with the rules and the detector that never
+saw the lounge. Someone walks in and carries the bottle across the table. The rules call it moved at 8.5 s, 2 s
+after the pick-up and before it's even set down.*
 
 We recorded 30 clips in 3 places on campus and tested every place with models that never saw it. With a
 detector fine-tuned on our own objects and a check for people standing in front of things, the rules get
 28 of the 30 clips right and the GRU 27. Full numbers are in [Results](#results-on-our-30-clips), including
 everything that didn't work along the way.
 
-![Someone standing in front of the backpack: it's been hidden for 3.7 seconds and is still listed as unchanged, because a person is standing in its spot](docs/blocked_not_gone.jpg)
+![The same moment in a courtyard clip with the rules on top and the GRU below: someone sits in front of the backpack, the rules keep it unchanged, the GRU calls it not visible](docs/blocked_not_gone.jpg)
 
-*The hard case: you're sitting right in front of the backpack. It hasn't been seen for 3.7 s, but a person is
-standing in its spot, so it's blocked, not gone. No alert.*
+*The hard case, 9 s into a courtyard clip, with models that never saw the courtyard. Someone is sitting right
+in front of the backpack and it hasn't been seen for 4.4 s. The rules (top) know a person is standing in its
+spot, so it's blocked, not gone. The GRU (bottom) called it gone at 6.1 s and took it back at 10.8 s. That's
+the one someone-in-front clip the GRU gets wrong.*
 
 ## For grading: run this first
 
@@ -36,7 +39,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-That should end with `38 passed`. The tests use a fake detector, so they download nothing.
+That should end with `39 passed`. The tests use a fake detector, so they download nothing.
 
 ```bash
 python scripts/make_synthetic_clips.py
@@ -173,7 +176,8 @@ blocked-or-gone check:
 | clips right with no alert on any other object | 20 | 15 |
 | per-frame macro-F1 | 0.88 | 0.83 |
 | per-frame macro-F1, the labeled object only | 0.97 | 0.98 |
-| false alerts per minute on clips where nothing changed | 0.7 | 5.8 |
+| false alerts per minute on clips where nothing changed | 0.7 | 5.7 |
+| seconds from pick-up to the first right report, moved / removed (mean) | 2.1 / 3.8 | 2.1 / 2.1 |
 
 The only two clips both methods miss are the courtyard "book added" ones. The fine-tuned detector finds that
 book only 39% of the time outdoors, so it never gets saved as a new object.
@@ -189,7 +193,19 @@ checks the labeled object, so the stricter count (no alert on anything else eith
 Once the system knows a person is standing in the spot, "blocked or gone" is pretty much one line of logic.
 The GRU has to learn that from 17 or 18 sequences of a changing object per fold (out of 55 to 57 sequences in
 total) and doesn't fully get there. Two things also tilt this toward the rules: we picked the pipeline's
-thresholds after looking at all 30 clips, and the clutter scores depend on our "it never changes" guess. The
+thresholds after looking at all 30 clips, and the clutter scores depend on our "it never changes" guess.
+
+That's one training run per fold, so we trained the GRUs again with seeds 480 to 484 on the same sequences and
+settings (`scripts/gru_seeds.py`). Over the five runs the GRU got 26.8 ± 0.4 clips right, macro-F1 0.823 ± 0.003
+on all objects and 0.975 ± 0.011 on the labeled objects, and 5.3 ± 0.7 false alerts a minute. So the run above
+is typical, and the tie on the labeled objects isn't a lucky seed.
+
+We time each change from the pick-up, not the set-down. The tracker follows a carried object, so both methods
+call every move 1.4 to 2.7 s before it's set down, and timed from the set-down every move would score 0 s. The
+GRU calls removals faster (2.1 s after the pick-up against 3.8 s), often while the object is still in someone's
+hands. The rules wait out their 2 s timer after the object was last seen.
+
+The
 proposal said a loss to the rules is still useful if we can explain when temporal learning helps. Here it
 helped only when the input was missing that cue (see below), and stopped helping once the cue was there.
 
@@ -217,30 +233,34 @@ leave-one-place-out test:
 | "not visible" precision / recall per frame | 0.43 / 1.00 | 0.36 / 0.91 |
 | false alerts per minute on clips where nothing changed | 5.1 | 3.0 |
 
-With the stock detector the F1 gap was basically zero, but the GRU raised 40% fewer false alerts while still
-catching 91% of the "not visible" frames, which is the "fewer false alerts at similar recall" half of the
-proposal's GRU target.
+With the stock detector the F1 gap was basically zero, but the GRU raised 40% fewer false alerts while
+catching 91% of the "not visible" frames (the rules caught 100%). If that counts as similar recall, it's the
+"fewer false alerts at similar recall" half of the proposal's GRU target.
 
-Back then, the GRU's one real win was someone standing in front of the backpack. The rules called "not
-visible" after 2 seconds no matter what, and people stood there longer than that. The GRU learned to wait it
-out. Giving the rules the person check took that win away (0/5 to 5/5).
+The GRU also did a bit better when someone stood in front of the backpack, 2 of 5 clips against 1. The rules
+called "not visible" after 2 seconds no matter what, and people stood there for 2.8 to 7.3 seconds. The GRU
+sometimes learned to wait it out. With the fine-tuned detector the rules got 0 of those 5, and the person check
+took them to 5 of 5.
 
 ### The real problem was the detector
 
 In 10 of the 30 clips the tracker never saved the object that changed, because the detector didn't find it 3
 frames in a row (with the stock detector). When it did find the object, the GRU got 19 out of 20 right. So
-the memory and the decisions worked, and detection was the bottleneck. We measured it directly, as how often the detector finds the
-labeled object (IoU 0.3 or more) in frames where it's sitting in plain view:
+the memory and the decisions worked, and detection was the bottleneck. Here's how often each stock detector
+finds the labeled objects (IoU 0.5, any carried-object class counts) on all 746 frames where nobody covers them
+(`scripts/evaluate_detector.py`):
 
-| detector | confidence | backpack | bottle | book | all |
-|---|---|---|---|---|---|
-| MobileNet Faster R-CNN (fast) | 0.6 | 25% | 58% | 65% | 48% |
-| MobileNet Faster R-CNN (fast) | 0.4 | 55% | 72% | 68% | 65% |
-| ResNet50 Faster R-CNN v2 (big) | 0.4 | 21% | 100% | 100% | 71% |
+| detector | confidence | backpack | bottle | book | all | extra boxes per frame |
+|---|---|---|---|---|---|---|
+| MobileNet Faster R-CNN (fast) | 0.6 | 30% | 47% | 25% | 34% | 1.34 |
+| MobileNet Faster R-CNN (fast) | 0.4 | 50% | 68% | 51% | 57% | 3.35 |
+| ResNet50 Faster R-CNN v2 (big) | 0.6 | 10% | 66% | 63% | 48% | 2.43 |
+| ResNet50 Faster R-CNN v2 (big) | 0.4 | 21% | 95% | 79% | 67% | 4.75 |
 
 The backpack is the worst by far. Lying flat on a table, it doesn't look like a COCO "backpack" (those are
-mostly on people's backs), so both detectors call it "bench", "bed", "handbag", or nothing. The big detector
-nails bottles and books but still not the backpack, and it lets in more junk.
+mostly on people's backs). On the 635 labeled backpack boxes the fast detector's best match was nothing (244),
+"handbag" (191), "book" (60), "bench" (52), "bed" (46), or "umbrella" (40), and never "backpack". The big
+detector finds far more bottles and books but even fewer backpacks, and it lets in more junk.
 
 ### Fine-tuning the detector on our objects
 
@@ -249,7 +269,7 @@ work. Every object sitting still has the same box in every frame until someone t
 where the changing object starts and ends (`data/objects.csv`). We added one box per clip for everything else
 on the table (`data/resting_boxes.csv`, read off a pixel grid and checked by eye). `make_detector_labels.py`
 turns that into boxes for every frame at 2 per second. It skips frames where an object is being carried or a
-person covers part of it. That's 746 frames and 2,042 boxes.
+person covers part of it. That's 746 frames and 2,042 boxes, with 202 frames skipped.
 
 `finetune_detector.py` then keeps the MobileNet backbone frozen (750 frames is too few to retrain it) and
 retrains the feature pyramid, the region proposal network, and the box head, with a new last layer for
@@ -292,7 +312,10 @@ covering the spot) for the last row.
 | big, 0.4, carried only | 18 / 18 | 9 | 0.62 / 0.61 | 9.8 / 5.1 | 3 / 48 |
 | fast, 0.4, carried only, duplicates merged, 1 s rule (best stock setting) | 18 / 19 | 10 | 0.83 / 0.83 | 5.1 / 3.0 | 2 / 14 |
 | same, with the detector fine-tuned on our objects | 23 / 24 | 2 | 0.86 / 0.81 | 3.0 / 5.1 | 2 / 13 |
-| **same, plus the blocked-or-gone person check (final)** | **28 / 27** | **2** | **0.88 / 0.83** | **0.7 / 5.8** | **2 / 13** |
+| **same, plus the blocked-or-gone person check (final)** | **28 / 27** | **2** | **0.88 / 0.83** | **0.7 / 5.7** | **2 / 13** |
+
+`scripts/ablation.py` redoes every row from the object sequences we saved for it (in `results/ablation/`),
+retraining the GRUs, in about 5 minutes on a laptop CPU.
 
 What each change did:
 
@@ -300,10 +323,10 @@ What each change did:
 - **Carried things only** (no chairs, plants, clocks; nothing under 600 px). With every class, the library's
   chairs and the books on its shelves got remembered, then flagged as gone whenever someone walked in front
   of them. Dropping them took false alerts from 25 a minute to 9.
-- **Merging duplicate boxes** across class names took fake new objects from 37 to 29.
-- **The one-second rule for new objects** took them from 29 to 14 and false alerts from 8.8 to 5.1 a minute.
-  It cost us one clip: an outdoor book the fast detector only sees about 3% of the time, which the old rule
-  had been catching on a lucky 3-frame streak.
+- **Merging duplicate boxes** across class names and **the one-second rule for new objects** together took
+  fake new objects from 37 to 14 and false alerts from 8.8 to 5.1 a minute. They cost us one clip, the second
+  courtyard book: the fast detector barely sees that book outdoors, and the old 3-frame rule had caught it on
+  a lucky streak.
 - **The big detector** didn't win. It finds more bottles and books, but it's 2.3x slower and the extra
   detections bring extra clutter.
 
@@ -316,30 +339,34 @@ is here and not just the last row. The detectors themselves never saw their test
 
 ### Speed
 
-Measured on an Apple M1 Max, 1080p input processed at 640 wide:
+Median over 30 frames of a library clip on an Apple M1 Max, after a few warm-up frames, 1080p input processed
+at 640 wide:
+
+```bash
+python scripts/benchmark_speed.py
+```
 
 | step | time |
 |---|---|
-| decode one 1080p frame (all 30 fps get decoded) | 3.8 ms |
-| fast detector, Mac GPU (`mps`) | 79 ms |
-| fine-tuned detector (3 classes), Mac GPU | 44 ms |
-| person check, only on frames where something is missing | 75 ms |
-| big detector, Mac GPU | 178 ms |
-| fast detector, CPU only | 564 ms |
-| big detector, CPU only | 3,703 ms |
-| ResNet18 appearance for two objects, Mac GPU | 21 ms |
-| camera check (SIFT + matching + RANSAC), every 5th frame | 47 ms |
-| whole demo, stock detector, drawing and video writing included | 7.3 processed frames a second |
-| whole demo, fine-tuned detector + person check | 8 to 9 processed frames a second |
+| decode one 1080p frame (all 30 fps get decoded) | 2.5 ms |
+| fast detector, Mac GPU (`mps`) | 71 ms |
+| fine-tuned detector (3 classes), Mac GPU | 38 ms |
+| person check, only on frames where something is missing | 71 ms |
+| big detector, Mac GPU | 162 ms |
+| fast detector, CPU only | 356 ms |
+| ResNet18 appearance for two objects, Mac GPU | 11 ms |
+| camera check (SIFT + matching + RANSAC), every 5th frame | 39 ms |
 
-We process 10 frames per second of video, so the demo runs at about 0.7 to 0.9x real time on this laptop. By the
-numbers above, `--process-fps 6` should keep up with a live camera, but we haven't timed that live.
+The whole demo on our three sample clips, drawing and video writing included, ran at 4.6 to 8.2 processed frames
+a second with the fine-tuned detector. The slow one is the clip where someone sits in front of the backpack,
+because the person check runs on every frame where something is missing. We process 10 frames per second of
+video, so that's about half to 0.8x real time. CPU only, the whole demo ran at 0.8 frames a second.
 
 ## Setup
 
 We used Python 3.12. The first run downloads pretrained weights from PyTorch into `~/.cache/torch`: the
 default MobileNet Faster R-CNN (74 MB) and ResNet18 (45 MB). A GPU gets used when there is one. On an
-M-series Mac the detector runs about 7x faster on `mps` than on the CPU (79 ms vs 564 ms a frame).
+M-series Mac the detector runs about 5x faster on `mps` than on the CPU (71 ms vs 356 ms a frame).
 
 ```bash
 pip install -r requirements.txt
@@ -459,6 +486,13 @@ python scripts/finetune_detector.py --train-locations courtyard library --out mo
 python scripts/evaluate_detector.py
 ```
 
+That last one saves every detection it makes, so the detector tables can be redone without the videos, the
+frames, or the 76 MB detectors, from the copy we shipped:
+
+```bash
+python scripts/evaluate_detector.py --detections results/detector_detections.json
+```
+
 Then run `extract_sequences.py` once per place with `--detector-checkpoint models/detector_test_<place>.pt
 --out-dir outputs/seq_<place>`, and score them together:
 
@@ -469,6 +503,16 @@ python scripts/crossval.py --fold-sequences courtyard=outputs/seq_courtyard libr
 The demo detector is trained on all three places (`--train-locations courtyard library lounge --out
 models/detector_all_locations.pt`). The detectors are 76 MB each, so they're not in git. The submission zip
 has `detector_all_locations.pt`; the three per-place ones are rebuilt with the commands above.
+
+To redo the table of everything we tried, and the five GRU seeds, from the sequences in `results/`:
+
+```bash
+python scripts/ablation.py
+```
+
+```bash
+python scripts/gru_seeds.py --fold-sequences courtyard=results/sequences/courtyard library=results/sequences/library lounge=results/sequences/lounge
+```
 
 GRU training settings: SGD with learning rate 0.05, momentum 0.9, weight decay 5e-4, batch size 16, 60 epochs,
 GRU hidden size 32, seed 480. The cross-entropy loss is weighted by 1 / how often each state shows up,
@@ -504,9 +548,10 @@ only show the pipeline works from start to finish.
 - **The homography fit broke on real matches.** We started with the homography code from Assignment 02.
   On two frames from a camera that didn't move at all, with 639 SIFT matches that all agreed within 2 pixels,
   fitting a homography on all of them gave a 138-pixel shift. Pixel coordinates in the hundreds put numbers
-  around 100,000 next to numbers equal to 1 in the same matrix, and the eigenvector method can't recover
-  from that. The affine version only has x, y, and 1 in its matrix, stays accurate, and a tripod bump is
-  essentially affine anyway. `scene_memory/geometry.py` has the details.
+  around 100,000 next to numbers equal to 1 in the same matrix, and the eigenvector of A^T A comes out mostly
+  rounding error. The standard fix is Hartley's normalization (move the points to zero mean and an average
+  distance of sqrt(2) before the fit), which we skipped. We went with an affine fit by least squares instead:
+  a tripod bump is close to affine anyway. `scene_memory/geometry.py` has the details.
 - **A moving object can look like a moving camera.** A textured object carried across the frame had more
   SIFT matches than the background, so RANSAC picked the object's motion as the winner. Masking out object
   boxes before matching fixed it, and a test checks it stays fixed.
@@ -516,8 +561,8 @@ only show the pipeline works from start to finish.
 
 - **The detector was the weak link.** With the stock detector, 10 clips failed because it never found the
   object. Fine-tuning on our own objects took that to 2.
-- **Standing in front of something looked like taking it.** People stood in front of the backpack for 3 to
-  7 seconds, longer than the 2 s missing timer. Checking for a person in the spot fixed all 5 of those clips.
+- **Standing in front of something looked like taking it.** People stood in front of the backpack for 2.8 to
+  7.3 seconds, mostly longer than the 2 s missing timer. Checking for a person in the spot fixed all 5 of those clips.
 - **Chairs and shelf books looked like changes.** With every class on, people walking past furniture
   produced most of the false alerts. Remembering only things people carry fixed most of it.
 - **Our own file names were wrong.** 6 of 30 clips don't show what the name says. Labeling from the frames
@@ -543,7 +588,10 @@ only show the pipeline works from start to finish.
   clips with a slow pan, never on real camera movement.
 - No clip has two similar-looking objects of the same kind. Two identical bottles could swap identities
   through the appearance match, and we haven't tested it.
-- 30 clips in 3 places is small. One clip is 3 percentage points.
+- 30 clips in 3 places is small. One clip is 3 percentage points, so 28 against 27 isn't a real difference.
+- Each GRU fold trains on sequences from a detector that was fine-tuned on those same training clips, so its
+  training inputs are a little cleaner than its test inputs (in the courtyard fold the labeled object was seen
+  in 97.7% of its frames on training clips against 91.2% on test clips).
 - The proposal's 1D temporal-convolution baseline ("if time permits") isn't implemented, and neither are the
   SceneDiff and TAO evaluations.
 
@@ -574,8 +622,14 @@ only show the pipeline works from start to finish.
 | `scripts/make_detector_labels.py` | box labels for every frame, from our clip labels |
 | `scripts/finetune_detector.py` | fine-tunes the detector on our backpack, bottle, book |
 | `scripts/evaluate_detector.py` | detector recall on places it never trained on |
+| `scripts/ablation.py` | redoes the table of everything we tried, from `results/ablation/` |
+| `scripts/gru_seeds.py` | the final test with five GRU seeds, mean and standard deviation |
+| `scripts/benchmark_speed.py` | time per pipeline step |
 | `models/gru_all_clips.pt` | the GRU trained on all 30 clips, for the demo |
 | `results/sequences/<place>/` | every clip's object sequences, from the detector that never saw `<place>` |
 | `results/gru_folds/fold_<place>/` | the GRU tested on `<place>`, with its training log |
-| `results/detector_results.json` | the numbers behind the detector recall table |
+| `results/detector_results.json` | the numbers behind the detector recall tables |
+| `results/detector_detections.json` | every box each detector found on the labeled frames |
+| `results/ablation/` | the object sequences behind each row of the table of everything we tried |
+| `results/gru_seeds/` | the five-seed results |
 | `scripts/make_synthetic_clips.py` | fake clips for the smoke test |

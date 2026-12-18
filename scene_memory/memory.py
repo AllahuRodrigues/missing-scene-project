@@ -196,8 +196,8 @@ class SceneMemory:
         # has to be consecutive frames, so a candidate missed this frame is dropped
         self.pending = []
         for candidate in still_pending:
-            # most fake new objects on our clips were things carried past, seen ~3 frames then gone
-            # (visible in ~11% of frames after), so mid-clip objects need new_object_seconds in view
+            # most fake new objects on our clips were things carried past, seen for a few frames and then gone,
+            # so mid-clip objects need new_object_seconds in view (with duplicate merging, fake new objects went 37 -> 14)
             needed = self.config.confirm_frames
             if candidate.first_time >= self.config.setup_seconds:
                 needed = max(needed, int(round(self.config.new_object_seconds * self.config.process_fps)))

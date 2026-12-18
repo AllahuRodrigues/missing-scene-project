@@ -41,8 +41,9 @@ class Config:
     detector_name: str = 'fasterrcnn_mobilenet_v3_large_fpn'
     # empty uses the COCO detector, which also knows laptops, bikes, umbrellas, not just our three objects
     detector_checkpoint: str = ''
-    # 0.4 not 0.6: found the object in 65% of visible frames instead of 48%, clips right went 13 -> 19 (rules)
-    # and 11 -> 20 (GRU). tuned on those clips, so the README reports every setting we tried
+    # 0.4 not 0.6: the stock detector found 57% of our labeled objects instead of 34%, and with carried classes
+    # only, clips right went 13 -> 19 (rules) and 12 -> 20 (GRU). tuned on those clips, so the README reports
+    # every setting we tried
     min_detection_score: float = 0.4
     # the extra junk from the lower score is mostly what CARRIED_CLASSES and min_box_area filter out
     tracked_classes: tuple = field(default_factory=lambda: CARRIED_CLASSES)

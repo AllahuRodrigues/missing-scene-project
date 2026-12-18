@@ -1,6 +1,10 @@
 # Data format
 
-Videos are not committed (too large). Put recordings in `data/videos/` and label each one with
+What's here: labels for our 30 recorded clips, 3 places with 10 clips each (library and lounge indoors, the
+courtyard outdoors). The videos aren't committed (about 500 MB). `clips.csv` expects them in a `clips/` folder
+next to the project folder, and the submission zip has 3 of them in `sample_clips/`.
+
+To label a new recording, put it in `data/videos/` and run
 
 ```bash
 python scripts/label_clips.py --video data/videos/<clip>.mp4 --location <place> --setting indoor --split train
@@ -26,9 +30,9 @@ start of the clip.
 |---|---|
 | `clip_id` | unique name, e.g. `library_bag_moved_1` |
 | `video` | path to the video, relative to this CSV |
-| `location` | one of the 8 campus locations |
+| `location` | `library`, `lounge`, or `courtyard` |
 | `setting` | `indoor` or `outdoor` |
-| `split` | `train`, `val`, or `test`. The split goes by location, so every clip from one location is in the same split (4 train, 2 val, 2 test locations, each with indoor and outdoor). Test locations are never used for tuning thresholds or picking a checkpoint. |
+| `split` | `train`, `val`, or `test`, by location: library is train, lounge val, courtyard test. Only `train_gru.py` and `evaluate.py` read it, for one fixed split. Our reported results ignore it and use `crossval.py`, where every location takes a turn as the test set. |
 
 ## `objects.csv`, one row per annotated object
 
@@ -56,8 +60,10 @@ Ground truth per frame, from `scene_memory/annotations.py::label_at`:
 | removed | unchanged | not graded | not_visible |
 | new | evaluated by the new-object check, not per frame |
 
-The proposal plans 5 clip types × 8 locations (moved, removed/taken out of view, temporary
-obstruction, new object, no change), 10–20 s each.
+The proposal planned 64 clips in 8 locations. We recorded 30 in 3: two takes of five clip types per place
+(bottle left alone, bottle moved, backpack taken, someone in front of the backpack, book added), about 15 s
+each. Six videos don't show what their file name says, so every label was read off the frames. The real mix
+is 6 no change, 5 someone in front, 8 moved, 7 removed, 4 new. Each clip has exactly one row in `objects.csv`.
 
 `data/synthetic/` (made by `scripts/make_synthetic_clips.py`) is a working example of both files.
 
