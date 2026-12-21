@@ -85,7 +85,7 @@ def main():
             resting.setdefault(row['clip_id'], []).append(
                 (row['class_name'], np.array([float(row[k]) for k in ('x1', 'y1', 'x2', 'y2')])))
 
-    # stock detector just for people, a person in front would make the resting boxes wrong
+    # stock detector for people only, a person in front would make the resting boxes wrong
     people_finder = ObjectDetector('fasterrcnn_mobilenet_v3_large_fpn', 0.5, ('person',), pick_device())
     os.makedirs(args.frames_dir, exist_ok=True)
     rows, kept, skipped = [], 0, 0

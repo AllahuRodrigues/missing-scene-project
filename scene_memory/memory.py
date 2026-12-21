@@ -97,7 +97,7 @@ def suppress_duplicates(unmatched, matched, detections, reference_boxes, duplica
         reference_boxes : list[numpy[float]]
         duplicate_iou : float overlap above which two boxes are the same thing
     Returns:
-        list[int] : the unmatched detections that are really something else
+        list[int] : the unmatched detections that are something else
     '''
     kept = []
     for j in sorted(unmatched, key=lambda j: -detections[j].score):

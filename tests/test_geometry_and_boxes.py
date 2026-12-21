@@ -40,7 +40,7 @@ def test_affine_fit_stays_accurate_on_many_noisy_pixel_matches():
     source = rng.uniform(0, 640, (600, 2))
     destination = source + rng.normal(0, 0.5, source.shape)
     T = estimate_affine(source, destination)
-    # judged the way the camera check judges it: how far would the image corners move?
+    # judged like the camera check, by how far the image corners move
     corners = np.array([[0, 0], [639, 0], [639, 479], [0, 479]], dtype=np.float64)
     assert np.linalg.norm(transform_points(corners, T) - corners, axis=1).max() < 1.0
 

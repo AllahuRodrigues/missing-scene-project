@@ -206,7 +206,7 @@ class MemoryView:
         Returns:
             numpy[uint8] : the poster
         '''
-        # memory boxes are in first frame coordinates, so they line up with it exactly
+        # memory boxes are in first frame coordinates, so they line up with it
         before = self.first_frame.copy()
         for obj in last_result.objects:
             if not obj.is_new:

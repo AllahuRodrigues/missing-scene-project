@@ -1,7 +1,8 @@
 '''
 Checks if the camera moved since the first frame, since positions only compare if it stayed put.
-Background SIFT matches (lecture 8) to the first frame, then an affine fit with RANSAC (lectures 9 and 11).
-A tripod bump is about affine; walking with the camera isn't, so too few inliers marks the frame uncertain.
+Background SIFT matches (lecture 8) to the first frame, then a homography fit with RANSAC (lectures 9 and 11).
+A bump mostly rotates the phone, which a homography covers; walking with it doesn't fit, so few inliers marks
+the frame uncertain.
 '''
 from dataclasses import dataclass
 
@@ -109,7 +110,7 @@ class CameraMotionChecker:
         if n_inliers < self.config.min_inliers:
             return CameraCheck(identity, ok=False, moved=False, n_inliers=n_inliers)
 
-        # corners instead of the matrix entries so the threshold is in pixels, a few px is just fit noise
+        # corners instead of the matrix entries so the threshold is in pixels, a few px is fit noise
         corner_shift = np.linalg.norm(transform_points(self.image_corners, transform) - self.image_corners, axis=1)
         if not np.all(np.isfinite(corner_shift)):
             return CameraCheck(identity, ok=False, moved=False, n_inliers=n_inliers)

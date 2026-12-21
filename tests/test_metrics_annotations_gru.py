@@ -52,7 +52,7 @@ def test_annotation_matching_scales_boxes():
 
 
 def test_gru_step_by_step_equals_whole_sequence():
-    # the demo feeds one frame at a time, evaluation feeds the whole sequence: they must agree
+    # the demo feeds one frame at a time and evaluation the whole sequence, so both have to agree
     torch.manual_seed(0)
     model = ChangeGRU(NUM_FEATURES, 8, 3).eval()
     x = torch.randn(1, 12, NUM_FEATURES)

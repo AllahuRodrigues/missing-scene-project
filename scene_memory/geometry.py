@@ -1,5 +1,5 @@
 '''
-Point transforms, affine and homography fits, and RANSAC from my Assignment 02 (lectures 9 and 11), not OpenCV.
+Point transforms, affine and homography fits, and RANSAC from Assignment 02 (lectures 9 and 11), not OpenCV.
 The A02 homography broke on raw pixels (a 138 px shift on a still camera), since A.T A mixes x' * x (~10^5)
 with 1s. Normalizing the points first (Hartley) fixes that, so the camera check uses a homography again.
 '''
@@ -24,10 +24,10 @@ def transform_points(points, H):
     points = np.asarray(points, dtype=np.float64)
     points_h = np.column_stack([points, np.ones(len(points))])
 
-    # my points are rows, so multiplying by H.T is the same as H @ x for every column x
+    # points are rows, so multiplying by H.T is the same as H @ x for every column x
     transformed = points_h @ H.T
     w = transformed[:, 2]
-    # w near 0 means the transform sent the point off to infinity, dividing by it would just blow up
+    # w near 0 means the transform sent the point off to infinity, dividing by it would blow up
     valid = np.isfinite(w) & (np.abs(w) > EPS)
 
     # NaN instead of dropping the row so the output still lines up 1 to 1 with the input points
@@ -157,7 +157,7 @@ def reprojection_errors(source_points, destination_points, h):
 
 def ransac(source_points, destination_points, fit, sample_size, threshold=3.0, n_iterations=200, seed=480):
     '''
-    Fits a transform to noisy matches even when some of them are wrong (lecture 11), my A02 loop
+    Fits a transform to noisy matches even when some of them are wrong (lecture 11), the A02 loop
 
     Arg(s):
         source_points, destination_points : numpy[float64]

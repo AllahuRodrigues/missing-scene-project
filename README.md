@@ -109,7 +109,7 @@ message saying what's missing.
 - **The memory panel** on the right lists every object the system remembers, with a picture, its state, and
   when it was last seen. Recent changes show up underneath with timestamps.
 - **A summary poster** at the end of every run: the scene at the start next to the scene now, plus the list
-  of every change. We made it for the slides, and it's pretty much the one-picture version of the project.
+  of every change. We made it for the slides, and it's the one-picture version of the project.
 
 ![Summary poster for the lounge clip: the start frame on the left, the end frame with the moved bottle on the right, and the list of changes below](docs/real_summary.jpg)
 
@@ -125,14 +125,14 @@ Every frame goes through the same steps:
 2. **Check if the camera moved.** If one of us bumps the tripod, every object shifts in the image even though
    nothing moved. So we match SIFT features on the background against the first frame (lecture 8) and fit a
    homography with RANSAC (lectures 9 and 11), using our own code from Assignment 02 plus Hartley's point
-   normalization. A bump mostly rotates the phone, and a rotating camera is exactly a homography. Keypoints
+   normalization. A bump mostly rotates the phone, and a homography models a rotating camera. Keypoints
    inside object boxes are left out, since the objects are the things that might move on their own.
 3. **Describe each object.** Each crop goes through ResNet18 (lectures 12 and 13, same network as Exercise 05)
    to get a 512-number description of how it looks.
 4. **Match against memory.** A detection is the same object if its box overlaps where we last saw it (IoU),
    or if it's somewhere else but looks the same (appearance similarity). That second case is what catches
    a moved object. Two boxes on top of each other with different names (the detector loves calling one
-   bottle a "bottle" and a "vase") count as one thing, which is just non-maximal suppression across classes.
+   bottle a "bottle" and a "vase") count as one thing, which is non-maximal suppression across classes.
    Objects there from the start need 3 frames in a row to get saved. Something that shows up later needs a
    full second in a row, so things a person carries through the frame don't turn into fake "new objects."
 5. **Blocked or gone?** If an object is missing, we check whether a person is standing where it was. If
@@ -152,7 +152,7 @@ Telling "gone" apart from "Murad is standing in front of it" is the hard part. T
 
 Both read the exact same tracked observations, so any difference comes from the decision part alone. We
 grade them on clips from locations neither one has seen: precision, recall, and macro-F1 per state, false
-alarms on clips where nothing changed (including the clips where Murad just walks in front of an
+alarms on clips where nothing changed (including the clips where Murad walks in front of an
 object), and how many seconds each takes to notice a real change.
 
 ## Results on our 30 clips
@@ -175,7 +175,7 @@ in front, 8 moved, 7 removed, 4 new. The labels are in `data/objects.csv`; the v
 
 Three places is too few for one fixed train / val / test split, so every place takes a turn as the test set
 (`scripts/crossval.py`). The GRU trains on the other two places with fixed settings and a fixed 60 epochs,
-then both methods get scored on the held-out place. Every clip is tested exactly once, by a model that never
+then both methods get scored on the held-out place. Every clip is tested once, by a model that never
 saw where it was filmed.
 
 The main score is per clip: did the system end up telling the right story? A moved object has to end up
@@ -213,7 +213,7 @@ Murad-in-front clips against 2, and 16 of its 17 are on unlabeled objects. The "
 checks the labeled object, so the stricter count (no alert on anything else either) is 20 for the rules and
 15 for the GRU.
 
-Once the system knows a person is standing in the spot, "blocked or gone" is pretty much one line of logic.
+Once the system knows a person is standing in the spot, "blocked or gone" is one line of logic.
 The GRU has to learn that from 17 or 18 sequences of a changing object per fold (out of 55 to 57 sequences in
 total) and doesn't fully get there. Two things also tilt this toward the rules: we picked the pipeline's
 thresholds after looking at all 30 clips, and the clutter scores depend on our "it never changes" guess.
@@ -262,7 +262,7 @@ leave-one-place-out test:
 | "not visible" precision / recall per frame | 0.43 / 1.00 | 0.36 / 0.91 |
 | false alerts per minute on clips where nothing changed | 5.1 | 3.0 |
 
-With the stock detector the F1 gap was basically zero, but the GRU raised 40% fewer false alerts while
+With the stock detector the F1 gap was near zero, but the GRU raised 40% fewer false alerts while
 catching 91% of the "not visible" frames (the rules caught 100%). If that counts as similar recall, it's the
 "fewer false alerts at similar recall" half of the proposal's GRU target.
 
@@ -364,7 +364,7 @@ What each change did:
   from 3.0 a minute to 0.7.
 
 We picked these settings after looking at these clips, so they're tuned to them. That's why the whole table
-is here and not just the last row. The detectors themselves never saw their test place, and neither did the GRU.
+is here and not only the last row. The detectors themselves never saw their test place, and neither did the GRU.
 
 ### Speed
 
@@ -428,7 +428,7 @@ It should print `moved` around 6.4 s, `new object` around 9.9 s, and `not visibl
 On a video:
 
 ```bash
-python scripts/run_demo.py --video path/to/clip.mp4
+python scripts/run_demo.py --video sample_clips/library_backpack_removed_1.mp4
 ```
 
 Live on the webcam (press q to stop):
@@ -444,7 +444,7 @@ python scripts/run_demo.py --before before.mp4 --after after.mp4
 ```
 
 Everything lands in `outputs/demo/`: `annotated.mp4`, `summary.png`, `states.csv` (every object, every
-frame), and `events.csv` (just the changes). Add `--no-camera-check` if the camera is definitely fixed, and
+frame), and `events.csv` (only the changes). Add `--no-camera-check` if the camera is fixed, and
 `--method gru --checkpoint models/gru_five_places.pt` to show the GRU's answers instead of the rules. That
 checkpoint is the GRU trained on all 46 of our clips, so it works without training anything. On our objects,
 add `--detector-checkpoint models/detector_five_places.pt` (in the submission zip; on GitHub you rebuild it,
@@ -461,7 +461,7 @@ python scripts/label_clips.py --video data/videos/library_bag_moved_1.mp4 --loca
 
 `--setting` and `--split` are only needed the first time you use a location. After that the script
 remembers them, so every clip from one place stays in the same split and the test locations never leak
-into training. Messed something up? Just run it again on the same video, it replaces that clip's labels.
+into training. Messed something up? Run it again on the same video, it replaces that clip's labels.
 [data/README.md](data/README.md) has the controls and the full CSV format.
 
 ## Train and evaluate
@@ -568,7 +568,7 @@ metal bottle the detector had never seen. The labels are in `data/fresh/` (see `
 ### First, nothing changed
 
 `scripts/fresh_test.py` runs the new clips through the detector and GRU trained on the first 30 clips, with the
-settings exactly as they were. It trains nothing and refuses to run if a "new" place is already in
+settings as they were. It trains nothing and refuses to run if a "new" place is already in
 `data/clips.csv`.
 
 | | rules | GRU |
@@ -586,7 +586,7 @@ That's the one clean held-out number we have, and it found two real problems:
   With the same detector and GRU that made the wood room 8 of 8 (`results/fresh_homography/`). We changed it
   after seeing this clip, so 9 of 16 isn't a held-out number anymore. The 8 is.
 - **The quad.** The objects there are tiny, the bottle is about 16 x 47 px at our 640-wide processing size, and
-  the detector just never saw them. Even a detector trained on the other four places found no bottle or book
+  the detector never saw them. Even a detector trained on the other four places found no bottle or book
   at the quad at confidence 0.05.
 
 ### Then, training on all five places
@@ -610,7 +610,7 @@ picked it after seeing the quad fail, so we reran every fold with it, not only t
 | per-frame macro-F1, the labeled objects only | 0.96 | 0.94 | 0.95 | **0.97** |
 | false alerts per minute on clips where nothing changed | 1.5 | 5.2 | **0.6** | 0.8 |
 
-Zoom-out pretty much fixed the quad (1 of 8 to 7 of 8) and cut false alerts. The cost is on the first 30
+Zoom-out fixed most of the quad (1 of 8 to 7 of 8) and cut false alerts. The cost is on the first 30
 clips: more small boxes means more short-lived clutter, so fewer of those clips are free of any extra alert.
 
 The two clips both methods still miss: one courtyard "book added" (missed by every version we ever ran), and
@@ -671,7 +671,7 @@ bottles get a row. Then `python scripts/fresh_test.py` with the videos in place.
 
 ## Smoke test on synthetic clips
 
-Before we had real clips we needed to know every step actually runs, so this makes 15 fake ones (5 clip
+Before we had real clips we needed to know every step runs, so this makes 15 fake ones (5 clip
 types in 3 "locations", with a slow camera pan in the test location):
 
 ```bash
@@ -732,7 +732,7 @@ only show the pipeline works from start to finish.
 - One outdoor "book added" clip in the courtyard still fails in every version we ran.
 - Only people count as something in front of an object. A bag set in front of ours makes ours look gone, and in
   the wood room the bag on top got matched as ours instead.
-- If a person stands in front of an object and it really is taken during that time, the person check holds the
+- If a person stands in front of an object and it is taken during that time, the person check holds the
   alert until they step away.
 - New-object reports are still the weakest output: 6 right out of 17 reports on all 46 clips. Most of the fake
   ones are short-lived detections near people.

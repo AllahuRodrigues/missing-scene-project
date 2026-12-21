@@ -11,7 +11,7 @@ FEATURE_NAMES = ['box_x1', 'box_y1', 'box_x2', 'box_y2', 'shift_x', 'shift_y',
                  'appearance_similarity', 'detector_score', 'visible', 'covered_by_person']
 NUM_FEATURES = len(FEATURE_NAMES)
 
-# 5 object widths is already clearly moved, clipping stops one far re-id from dominating the GRU's sums
+# 5 object widths is a clear move, clipping stops one far re-id from dominating the GRU's sums
 MAX_SHIFT = 5.0
 
 

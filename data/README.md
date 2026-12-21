@@ -63,7 +63,7 @@ Ground truth per frame, from `scene_memory/annotations.py::label_at`:
 The proposal planned 64 clips in 8 locations. We recorded 30 in 3: two takes of five clip types per place
 (bottle left alone, bottle moved, backpack taken, Murad in front of the backpack, book added), about 15 s
 each. Six videos don't show what their file name says, so every label was read off the frames. The real mix
-is 6 no change, 5 Murad in front, 8 moved, 7 removed, 4 new. Each clip has exactly one row in `objects.csv`.
+is 6 no change, 5 Murad in front, 8 moved, 7 removed, 4 new. Each clip has one row in `objects.csv`.
 
 ## `fresh/`: two more places, filmed after we froze everything
 
@@ -89,7 +89,7 @@ The first 30 and the 16 fresh ones in one set of files, made by stacking `data/*
 
 ## Files for fine-tuning the detector
 
-- `resting_boxes.csv` (clip_id, class_name, x1, y1, x2, y2): one box per clip for every object that just sits
+- `resting_boxes.csv` (clip_id, class_name, x1, y1, x2, y2): one box per clip for every object that sits
   there, in original video pixels. The object that changes isn't in here, it's in `objects.csv`.
 - `detector_boxes.csv`, made by `scripts/make_detector_labels.py`: one row per object per labeled frame
   (clip_id, location, time_s, frame, class_name, x1, y1, x2, y2), boxes in 640-wide pixels. The frames

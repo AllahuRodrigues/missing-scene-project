@@ -23,7 +23,7 @@ from scene_memory.boxes import box_iou
 from scene_memory.config import CARRIED_CLASSES
 
 
-# saved at the lowest cutoff we report, higher cutoffs just drop the lower-scored boxes afterwards
+# saved at the lowest cutoff we report, higher cutoffs drop the lower-scored boxes afterwards
 SAVE_SCORE = 0.4
 
 

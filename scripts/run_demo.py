@@ -2,10 +2,10 @@
 Runs the system on a video or webcam and reports what changed in the scene.
 Saves annotated.mp4, summary.png (for the slides), states.csv, and events.csv.
 
-    python scripts/run_demo.py --video data/videos/classroom_moved.mp4
+    python scripts/run_demo.py --video sample_clips/lounge_bottle_still_1.mp4
     python scripts/run_demo.py --video 0 --show                         (webcam, live window)
     python scripts/run_demo.py --before before.mp4 --after after.mp4    (two separate recordings)
-    python scripts/run_demo.py --video clip.mp4 --method gru --checkpoint outputs/gru/best.pt
+    python scripts/run_demo.py --video sample_clips/lounge_bottle_still_1.mp4 --method gru --checkpoint models/gru_five_places.pt
 '''
 import argparse
 import csv

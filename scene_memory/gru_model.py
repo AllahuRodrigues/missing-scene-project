@@ -14,7 +14,7 @@ class ChangeGRU(nn.Module):
 
     def __init__(self, input_size=NUM_FEATURES, hidden_size=32, num_states=3):
         super().__init__()
-        # small on purpose, a bigger net would just memorize our few hundred sequences (overfitting, lecture 13)
+        # small on purpose, a bigger net would memorize our few hundred sequences (overfitting, lecture 13)
         self.gru = nn.GRU(input_size, hidden_size, batch_first=True)
         self.classifier = nn.Linear(hidden_size, num_states)
 

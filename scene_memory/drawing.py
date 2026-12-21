@@ -76,7 +76,7 @@ def draw_frame(frame_bgr, frame_result, method='rules'):
         text = '#{} {} {}'.format(result.object_id, result.class_name, name)
 
         if state == NOT_VISIBLE:
-            # one red box where it belonged says it, a second one where we last glimpsed it just clutters
+            # one red box where it belonged says it, a second one where we last glimpsed it clutters
             _rectangle(image, result.original_box_image, color, 2)
             _label(image, text, result.original_box_image, color)
             continue

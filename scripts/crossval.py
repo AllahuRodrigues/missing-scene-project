@@ -130,7 +130,7 @@ def story_table(stories):
                         'right': sum(1 for s in rows if s[2] == 'right'),
                         'wrong': sum(1 for s in rows if s[2] == 'wrong'),
                         'never_saw_it': sum(1 for s in rows if s[2] == 'never saw it'),
-                        # stricter: right AND no alert on any other object that was there from the start
+                        # stricter, right AND no alert on any other object that was there from the start
                         'right_no_clutter_alerts': sum(1 for s in rows if s[2] == 'right' and s[3] == 0),
                         'clutter_alerts': sum(s[3] for s in rows)}
     return table

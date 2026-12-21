@@ -22,7 +22,7 @@ SCENARIOS = ('none', 'moved', 'removed', 'occluded', 'new')
 LOCATIONS = {'synth_a': 'train', 'synth_b': 'val', 'synth_c': 'test'}
 
 
-# whole photo at 280 px wide, cropped to just the cup the detector calls it "toilet" instead of "cup"
+# whole photo at 280 px wide, since cropped to the cup alone the detector calls it a "toilet"
 PATCH_WIDTH, PATCH_HEIGHT = 280, 187
 # fractions of the photo so the annotation box is the cup and saucer, not the whole patch
 CUP_IN_PATCH = (70 / 600, 15 / 400, 480 / 600, 390 / 400)

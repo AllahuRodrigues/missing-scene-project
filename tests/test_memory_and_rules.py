@@ -139,7 +139,7 @@ def test_missing_clock_pauses_while_a_person_stands_in_the_spot():
     memory, rules, config = make()
     for k in range(3):
         step(memory, rules, k * 0.1, [BAG_A])
-    # a person stands in front of the bag for 5 seconds: blocked, not gone
+    # a person in front of the bag for 5 seconds means blocked, not gone
     for k in range(50):
         objects = memory.update([], [], np.zeros((0, 512)), 0.3 + k * 0.1)
         objects[0].covered = True

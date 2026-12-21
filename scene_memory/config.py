@@ -20,8 +20,8 @@ DEFAULT_TRACKED_CLASSES = (
     'skateboard', 'tennis racket', 'vase', 'scissors', 'clock', 'remote', 'wine glass', 'bowl',
 )
 
-# carried things only: with the full list, library chairs, shelf books and lounge plants got hidden by
-# passersby or flickered, and caused most of our false alerts (see README)
+# carried things only, since library chairs, shelf books and lounge plants got hidden by passersby or
+# flickered, and caused most of our false alerts (see README)
 CARRIED_CLASSES = (
     'backpack', 'handbag', 'suitcase', 'umbrella', 'bicycle', 'laptop', 'bottle', 'cup', 'book', 'cell phone',
     'keyboard', 'mouse', 'sports ball', 'teddy bear', 'skateboard', 'tennis racket', 'vase', 'scissors',
@@ -39,11 +39,10 @@ class Config:
     # ---------------- detection (lecture 14) ----------------
     # mobilenet is the fast backbone, resnet50 the accurate one (lecture 14); we report speed so we keep both
     detector_name: str = 'fasterrcnn_mobilenet_v3_large_fpn'
-    # empty uses the COCO detector, which also knows laptops, bikes, umbrellas, not just our three objects
+    # empty uses the COCO detector, which also knows laptops, bikes, umbrellas, besides our three objects
     detector_checkpoint: str = ''
-    # 0.4 not 0.6: the stock detector found 57% of our labeled objects instead of 34%, and with carried classes
-    # only, clips right went 13 -> 19 (rules) and 12 -> 20 (GRU). tuned on those clips, so the README reports
-    # every setting we tried
+    # 0.4 since the stock detector found 57% of our labeled objects there and 34% at 0.6, and clips right went
+    # 13 -> 19 (rules) and 12 -> 20 (GRU). tuned on those clips, so the README reports every setting we tried
     min_detection_score: float = 0.4
     # the extra junk from the lower score is mostly what CARRIED_CLASSES and min_box_area filter out
     tracked_classes: tuple = field(default_factory=lambda: CARRIED_CLASSES)
@@ -84,9 +83,9 @@ class Config:
     camera_check_every: int = 5
     # a cap on keypoints so SIFT time per frame stays bounded
     sift_features: int = 1000
-    # 3 px as in my assignment 02
+    # 3 px, same as Assignment 02
     ransac_threshold: float = 3.0
-    # a bump mostly rotates the phone, and a rotating camera is exactly a homography (lecture 9); on our
+    # a bump mostly rotates the phone, and a homography models a rotating camera (lecture 9); on our
     # wood-room bump the affine fit was 55 px off and the homography 2 px. 'affine' is the old model
     camera_model: str = 'homography'
     # lecture 11's T = log(1-p) / log(1-(1-e)^s) gives 33 for p = 0.99, 40% outliers, s = 4;
@@ -98,5 +97,5 @@ class Config:
     camera_moved_pixels: float = 5.0
 
     # ---------------- GRU ----------------
-    # small because we only have a few hundred object sequences, bigger just memorizes them (lecture 13)
+    # small because we only have a few hundred object sequences, a bigger one memorizes them (lecture 13)
     gru_hidden_size: int = 32

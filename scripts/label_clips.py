@@ -1,8 +1,8 @@
 '''
 Walks through labeling one clip step by step and writes data/clips.csv and data/objects.csv.
-Re-labeling a clip replaces its old rows, so mistakes get fixed by just re-running.
+Re-labeling a clip replaces its old rows, so re-running fixes a mistake.
 
-    python scripts/label_clips.py --video data/videos/library_bag_moved_1.mp4 --location library --setting indoor --split train
+    python scripts/label_clips.py --video ../clips/library_backpack_removed_1.MOV --location library --setting indoor --split train
 '''
 import argparse
 import csv
@@ -78,7 +78,7 @@ class VideoFrames:
             self.capture.set(cv2.CAP_PROP_POS_FRAMES, index)
         ok, frame = self.capture.read()
         if not ok:
-            # some phone videos report one or two more frames than they really have
+            # some phone videos report one or two more frames than they have
             self.count = index
             return self.get(index - 1)
         self.position = index + 1
@@ -191,7 +191,7 @@ class Labeler:
             list[dict] : one objects.csv row per object
         '''
         rows = []
-        print('\nlabel every object that changes in this clip. for a clip where nothing happens, just press Enter.')
+        print('\nlabel every object that changes in this clip. for a clip where nothing happens, press Enter.')
         while True:
             object_id = self.ask('\nobject name (e.g. bag1), or Enter if done: ').strip()
             if not object_id:

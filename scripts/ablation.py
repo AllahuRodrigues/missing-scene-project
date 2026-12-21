@@ -39,7 +39,7 @@ def main():
     parser = argparse.ArgumentParser(description='Redo report Table 6 from the saved sequences')
     parser.add_argument('--out-dir', default='outputs/ablation')
     args = parser.parse_args()
-    # crossval.py's defaults, so every row trains exactly like the final one
+    # crossval.py's defaults, so every row trains like the final one
     hyper = hyperparameters(argparse.Namespace(epochs=60, batch_size=16, lr=0.05, momentum=0.9, weight_decay=5e-4,
                                                hidden_size=32, seed=480))
 

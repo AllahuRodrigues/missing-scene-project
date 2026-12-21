@@ -122,7 +122,7 @@ def label_at(annotation, time_s):
     # every staged change is annotated, so an object we didn't annotate stayed put
     if annotation is None:
         return UNCHANGED
-    # occluded objects never left, a person standing in front of the bag is exactly what we should not report
+    # occluded objects never left, so a person in front of the bag is no change
     if annotation.event in ('none', 'occluded', 'camera'):
         return UNCHANGED
     # new objects are graded by the matching stage, not the GRU (proposal: evaluated separately)
