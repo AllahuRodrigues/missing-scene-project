@@ -1,6 +1,7 @@
 '''
 Turns our clip labels into detector training boxes, since the camera never moves and still objects keep one box.
-Skips frames where the object is carried or a person covers it, writes data/detector_boxes.csv and the frames.
+Skips frames where the object is carried, a person covers it, or the camera moved, and writes
+data/detector_boxes.csv and the frames. For all 46 clips, point --clips, --objects, --resting, --out at data/all/.
 
     python scripts/make_detector_labels.py
 '''
@@ -15,6 +16,8 @@ import cv2
 import numpy as np
 
 from scene_memory.annotations import load_clips, load_object_annotations
+from scene_memory.camera_motion import CameraMotionChecker
+from scene_memory.config import Config
 from scene_memory.detector import ObjectDetector, pick_device
 
 
@@ -46,6 +49,8 @@ def changing_object_box(annotation, t):
         bool : False when the object is in someone's hands or blocked
     '''
     event = annotation.event
+    if event == 'camera' and t >= annotation.change_time - MARGIN:
+        return None, False                       # the camera got bumped, so every fixed box is wrong from here
     if event == 'new':
         if t < annotation.change_time - MARGIN:
             return None, True                    # not added yet, so no box is the right label
@@ -90,8 +95,11 @@ def main():
         if not os.path.exists(clip.video):
             print('skipping {}: video not found at {}'.format(clip.clip_id, clip.video))
             continue
-        annotation = annotations[clip.clip_id][0]
+        # a look-alike clip has two labeled objects, so every one of them adds a box
+        clip_annotations = annotations.get(clip.clip_id, [])
         capture = cv2.VideoCapture(clip.video)
+        # our boxes only hold while the camera stays put, and one quad clip drifted 30 px with nobody touching it
+        camera = CameraMotionChecker(Config())
         fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
         step = int(round(SAMPLE_EVERY_SECONDS * fps))
         index = 0
@@ -103,10 +111,16 @@ def main():
                 t = index / fps
                 scale = WIDTH / frame.shape[1]
                 small = cv2.resize(frame, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA)
-                box, usable = changing_object_box(annotation, t)
-                boxes = list(resting.get(clip.clip_id, []))
-                if box is not None:
-                    boxes.append((annotation.class_name, box))
+                boxes, usable = list(resting.get(clip.clip_id, [])), True
+                for annotation in clip_annotations:
+                    box, ok_here = changing_object_box(annotation, t)
+                    usable = usable and ok_here
+                    if box is not None:
+                        boxes.append((annotation.class_name, box))
+                if index == 0:
+                    camera.set_reference(small, [b * scale for _, b in boxes])
+                elif camera.check(small, [b * scale for _, b in boxes]).moved:
+                    usable = False
                 people = [d.box / scale for d in people_finder.detect(cv2.cvtColor(small, cv2.COLOR_BGR2RGB))]
                 if not usable or any(covered_by_person(b, people) for _, b in boxes):
                     skipped += 1
@@ -129,8 +143,8 @@ def main():
         writer = csv.writer(handle)
         writer.writerow(['clip_id', 'location', 'time_s', 'frame', 'class_name', 'x1', 'y1', 'x2', 'y2'])
         writer.writerows(rows)
-    print('{} frames labeled, {} skipped (carried, blocked, or a person in front), {} boxes -> {}'.format(
-        kept, skipped, len(rows), args.out))
+    print('{} frames labeled, {} skipped (carried, blocked, a person in front, or the camera moved), '
+          '{} boxes -> {}'.format(kept, skipped, len(rows), args.out))
 
 
 if __name__ == '__main__':

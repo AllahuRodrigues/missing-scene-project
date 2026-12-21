@@ -1,0 +1,6 @@
+location,setting,split
+library,indoor,crossval
+lounge,indoor,crossval
+courtyard,outdoor,crossval
+woodroom,indoor,crossval
+quad,outdoor,crossval

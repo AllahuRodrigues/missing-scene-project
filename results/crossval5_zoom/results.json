@@ -1,0 +1,592 @@
+{
+  "locations": [
+    "courtyard",
+    "library",
+    "lounge",
+    "quad",
+    "woodroom"
+  ],
+  "clips": 46,
+  "seed": 480,
+  "gru_dir": "",
+  "methods": {
+    "rules": {
+      "frames": {
+        "macro_f1": 0.8767481480881963,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 0.9957608009380355,
+            "recall": 0.9792442788717403,
+            "f1": 0.9874334779303251,
+            "support": 22548
+          },
+          {
+            "state": "moved",
+            "precision": 0.9754098360655737,
+            "recall": 0.9848275862068966,
+            "f1": 0.9800960878517502,
+            "support": 725
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.5443037974683544,
+            "recall": 0.8469696969696969,
+            "f1": 0.6627148784825134,
+            "support": 660
+          }
+        ],
+        "confusion_matrix": [
+          [
+            22080,
+            0,
+            468
+          ],
+          [
+            11,
+            714,
+            0
+          ],
+          [
+            83,
+            18,
+            559
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 3,
+        "false_alerts_per_minute": 0.5757362951125764,
+        "mean_delay_s": 0.5765232260652084,
+        "median_delay_s": 0.0989233450235254,
+        "changes_detected": 20,
+        "changes_missed": 0,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": 1.9193024518953927,
+            "median": 1.801704312114989,
+            "changes": 11
+          },
+          "removed": {
+            "mean": 3.834964805028935,
+            "median": 3.5017316017316027,
+            "changes": 9
+          }
+        },
+        "reported_before_set_down": 11
+      },
+      "frames_labeled_objects_only": {
+        "macro_f1": 0.9508785033452622,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 0.979560774081322,
+            "recall": 0.9909810822701276,
+            "f1": 0.9852378348824494,
+            "support": 4546
+          },
+          {
+            "state": "moved",
+            "precision": 0.9754098360655737,
+            "recall": 0.9848275862068966,
+            "f1": 0.9800960878517502,
+            "support": 725
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.9316666666666666,
+            "recall": 0.8469696969696969,
+            "f1": 0.8873015873015873,
+            "support": 660
+          }
+        ],
+        "confusion_matrix": [
+          [
+            4505,
+            0,
+            41
+          ],
+          [
+            11,
+            714,
+            0
+          ],
+          [
+            83,
+            18,
+            559
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 1,
+        "false_alerts_per_minute": 0.19191209837085882,
+        "mean_delay_s": 0.5765232260652084,
+        "median_delay_s": 0.0989233450235254,
+        "changes_detected": 20,
+        "changes_missed": 0,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          },
+          "removed": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          }
+        },
+        "reported_before_set_down": 0
+      },
+      "macro_f1_by_location": {
+        "courtyard": 0.8971636295439986,
+        "library": 0.915531946566457,
+        "lounge": 0.8498042896967628,
+        "quad": 0.8945659554281576,
+        "woodroom": 0.7824645542347453
+      },
+      "stories": {
+        "none": {
+          "clips": 8,
+          "right": 8,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 8,
+          "clutter_alerts": 0
+        },
+        "occluded": {
+          "clips": 9,
+          "right": 8,
+          "wrong": 1,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 7,
+          "clutter_alerts": 1
+        },
+        "moved": {
+          "clips": 10,
+          "right": 10,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 5,
+          "clutter_alerts": 8
+        },
+        "removed": {
+          "clips": 9,
+          "right": 9,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 7,
+          "clutter_alerts": 2
+        },
+        "new": {
+          "clips": 6,
+          "right": 5,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 5,
+          "clutter_alerts": 0
+        },
+        "camera": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 1
+        },
+        "look-alike": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "all": {
+          "clips": 46,
+          "right": 44,
+          "wrong": 1,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 35,
+          "clutter_alerts": 12
+        }
+      },
+      "story_by_clip": {
+        "courtyard_backpack_blocked_1": "right",
+        "courtyard_backpack_blocked_2": "right",
+        "courtyard_backpack_removed_1": "right",
+        "courtyard_backpack_removed_2": "right",
+        "courtyard_book_added_1": "never saw it",
+        "courtyard_book_added_2": "right",
+        "courtyard_bottle_moved_1": "right",
+        "courtyard_bottle_moved_2": "right",
+        "courtyard_bottle_still_1": "right",
+        "courtyard_bottle_still_2": "right",
+        "library_backpack_blocked_1": "right",
+        "library_backpack_blocked_2": "right",
+        "library_backpack_removed_1": "right",
+        "library_backpack_removed_2": "right",
+        "library_book_added_1": "right",
+        "library_book_added_2": "right",
+        "library_bottle_moved_1": "right",
+        "library_bottle_moved_2": "right",
+        "library_bottle_still_1": "right",
+        "library_bottle_still_2": "right",
+        "lounge_backpack_blocked_1": "right",
+        "lounge_backpack_blocked_2": "right",
+        "lounge_backpack_removed_1": "right",
+        "lounge_backpack_removed_2": "right",
+        "lounge_book_added_1": "right",
+        "lounge_book_added_2": "right",
+        "lounge_bottle_moved_1": "right",
+        "lounge_bottle_moved_2": "right",
+        "lounge_bottle_still_1": "right",
+        "lounge_bottle_still_2": "right",
+        "quad_backpack_blocked_1": "right",
+        "quad_backpack_objblocked_1": "wrong",
+        "quad_backpack_removed_1": "right",
+        "quad_book_added_1": "right",
+        "quad_bottle_moved_1": "right",
+        "quad_bottle_still_1": "right",
+        "quad_camera_bump_1": "right",
+        "quad_lookalike_1": "right",
+        "woodroom_backpack_blocked_1": "right",
+        "woodroom_backpack_objblocked_1": "right",
+        "woodroom_backpack_removed_1": "right",
+        "woodroom_book_added_1": "right",
+        "woodroom_bottle_moved_1": "right",
+        "woodroom_bottle_still_1": "right",
+        "woodroom_camera_bump_1": "right",
+        "woodroom_lookalike_1": "right"
+      }
+    },
+    "gru": {
+      "frames": {
+        "macro_f1": 0.8537902462515204,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 0.9994490358126722,
+            "recall": 0.9654071314529005,
+            "f1": 0.9821331889550623,
+            "support": 22548
+          },
+          {
+            "state": "moved",
+            "precision": 0.8926342072409488,
+            "recall": 0.9862068965517241,
+            "f1": 0.9370904325032765,
+            "support": 725
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.47781065088757396,
+            "recall": 0.9787878787878788,
+            "f1": 0.6421471172962226,
+            "support": 660
+          }
+        ],
+        "confusion_matrix": [
+          [
+            21768,
+            84,
+            696
+          ],
+          [
+            0,
+            715,
+            10
+          ],
+          [
+            12,
+            2,
+            646
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 4,
+        "false_alerts_per_minute": 0.7676483934834353,
+        "mean_delay_s": 0.1364299990674946,
+        "median_delay_s": 0.0021568645032861156,
+        "changes_detected": 20,
+        "changes_missed": 0,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": 1.5374460721982308,
+            "median": 1.301274725274725,
+            "changes": 11
+          },
+          "removed": {
+            "mean": 1.9457274825594513,
+            "median": 1.9013793103448275,
+            "changes": 9
+          }
+        },
+        "reported_before_set_down": 16
+      },
+      "frames_labeled_objects_only": {
+        "macro_f1": 0.9744883158796118,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 0.9973327406090242,
+            "recall": 0.9870215574131104,
+            "f1": 0.9921503593145383,
+            "support": 4546
+          },
+          {
+            "state": "moved",
+            "precision": 0.99721059972106,
+            "recall": 0.9862068965517241,
+            "f1": 0.9916782246879335,
+            "support": 725
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.9034965034965035,
+            "recall": 0.9787878787878788,
+            "f1": 0.9396363636363636,
+            "support": 660
+          }
+        ],
+        "confusion_matrix": [
+          [
+            4487,
+            0,
+            59
+          ],
+          [
+            0,
+            715,
+            10
+          ],
+          [
+            12,
+            2,
+            646
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 1,
+        "false_alerts_per_minute": 0.19191209837085882,
+        "mean_delay_s": 0.1364299990674946,
+        "median_delay_s": 0.0021568645032861156,
+        "changes_detected": 20,
+        "changes_missed": 0,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          },
+          "removed": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          }
+        },
+        "reported_before_set_down": 0
+      },
+      "macro_f1_by_location": {
+        "courtyard": 0.8748299785439341,
+        "library": 0.9312617375599558,
+        "lounge": 0.7708509083188546,
+        "quad": 0.8493844915964731,
+        "woodroom": 0.8567979665824831
+      },
+      "stories": {
+        "none": {
+          "clips": 8,
+          "right": 8,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 8,
+          "clutter_alerts": 0
+        },
+        "occluded": {
+          "clips": 9,
+          "right": 8,
+          "wrong": 1,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 7,
+          "clutter_alerts": 1
+        },
+        "moved": {
+          "clips": 10,
+          "right": 10,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 5,
+          "clutter_alerts": 8
+        },
+        "removed": {
+          "clips": 9,
+          "right": 9,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 4,
+          "clutter_alerts": 5
+        },
+        "new": {
+          "clips": 6,
+          "right": 5,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 5,
+          "clutter_alerts": 1
+        },
+        "camera": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 1
+        },
+        "look-alike": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "all": {
+          "clips": 46,
+          "right": 44,
+          "wrong": 1,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 32,
+          "clutter_alerts": 16
+        }
+      },
+      "story_by_clip": {
+        "courtyard_backpack_blocked_1": "right",
+        "courtyard_backpack_blocked_2": "right",
+        "courtyard_backpack_removed_1": "right",
+        "courtyard_backpack_removed_2": "right",
+        "courtyard_book_added_1": "never saw it",
+        "courtyard_book_added_2": "right",
+        "courtyard_bottle_moved_1": "right",
+        "courtyard_bottle_moved_2": "right",
+        "courtyard_bottle_still_1": "right",
+        "courtyard_bottle_still_2": "right",
+        "library_backpack_blocked_1": "right",
+        "library_backpack_blocked_2": "right",
+        "library_backpack_removed_1": "right",
+        "library_backpack_removed_2": "right",
+        "library_book_added_1": "right",
+        "library_book_added_2": "right",
+        "library_bottle_moved_1": "right",
+        "library_bottle_moved_2": "right",
+        "library_bottle_still_1": "right",
+        "library_bottle_still_2": "right",
+        "lounge_backpack_blocked_1": "right",
+        "lounge_backpack_blocked_2": "right",
+        "lounge_backpack_removed_1": "right",
+        "lounge_backpack_removed_2": "right",
+        "lounge_book_added_1": "right",
+        "lounge_book_added_2": "right",
+        "lounge_bottle_moved_1": "right",
+        "lounge_bottle_moved_2": "right",
+        "lounge_bottle_still_1": "right",
+        "lounge_bottle_still_2": "right",
+        "quad_backpack_blocked_1": "right",
+        "quad_backpack_objblocked_1": "wrong",
+        "quad_backpack_removed_1": "right",
+        "quad_book_added_1": "right",
+        "quad_bottle_moved_1": "right",
+        "quad_bottle_still_1": "right",
+        "quad_camera_bump_1": "right",
+        "quad_lookalike_1": "right",
+        "woodroom_backpack_blocked_1": "right",
+        "woodroom_backpack_objblocked_1": "right",
+        "woodroom_backpack_removed_1": "right",
+        "woodroom_book_added_1": "right",
+        "woodroom_bottle_moved_1": "right",
+        "woodroom_bottle_still_1": "right",
+        "woodroom_camera_bump_1": "right",
+        "woodroom_lookalike_1": "right"
+      }
+    }
+  },
+  "new_objects": {
+    "reported": 17,
+    "correct": 6,
+    "annotated": 7,
+    "precision": 0.35294117647058826,
+    "recall": 0.8571428571428571
+  },
+  "bootstrap_95": {
+    "rules": {
+      "clips right": [
+        41.0,
+        46.0
+      ],
+      "clips right, no other alert": [
+        29.0,
+        40.0
+      ],
+      "macro-F1, all objects": [
+        0.8038087465361692,
+        0.9291013136612273
+      ],
+      "macro-F1, labeled objects": [
+        0.9149309638510221,
+        0.9737725473726032
+      ],
+      "false alerts per minute": [
+        0.0,
+        1.3136107778524224
+      ]
+    },
+    "gru": {
+      "clips right": [
+        41.0,
+        46.0
+      ],
+      "clips right, no other alert": [
+        26.0,
+        38.0
+      ],
+      "macro-F1, all objects": [
+        0.7680818850073828,
+        0.9189647861007413
+      ],
+      "macro-F1, labeled objects": [
+        0.9256843280639437,
+        0.9974859883374285
+      ],
+      "false alerts per minute": [
+        0.0,
+        1.8104703437054814
+      ]
+    },
+    "rules - gru": {
+      "clips right": [
+        0.0,
+        0.0
+      ],
+      "clips right, no other alert": [
+        0.0,
+        6.024999999999864
+      ],
+      "macro-F1, all objects": [
+        -0.008147123744775739,
+        0.054380257587992045
+      ],
+      "macro-F1, labeled objects": [
+        -0.04322189614442906,
+        -0.0024900975216246395
+      ],
+      "false alerts per minute": [
+        -0.6774145918604942,
+        0.0
+      ]
+    }
+  },
+  "frames_per_second": 4.773547111461305,
+  "sequences_dir": "outputs/real_sequences",
+  "fold_sequences": [
+    "courtyard=results/sequences5_zoom/courtyard",
+    "library=results/sequences5_zoom/library",
+    "lounge=results/sequences5_zoom/lounge",
+    "woodroom=results/sequences5_zoom/woodroom",
+    "quad=results/sequences5_zoom/quad"
+  ]
+}

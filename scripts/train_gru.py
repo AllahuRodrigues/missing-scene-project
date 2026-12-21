@@ -35,6 +35,9 @@ def parse_args():
     parser.add_argument('--hidden-size', type=int, default=32)
     parser.add_argument('--no-class-weights', action='store_true')
     parser.add_argument('--seed', type=int, default=480)
+    parser.add_argument('--all-clips', action='store_true',
+                        help='train on every clip for the full epochs with no val, like each crossval fold; this is '
+                             'how the demo GRU models/gru_five_places.pt was made')
     return parser.parse_args()
 
 
@@ -52,7 +55,7 @@ def load_split(sequences_dir, split):
     for path in sorted(glob.glob(os.path.join(sequences_dir, '*.pkl'))):
         with open(path, 'rb') as handle:
             clip = pickle.load(handle)
-        if clip['split'] != split:
+        if split != 'all' and clip['split'] != split:
             continue
         for obj in clip['objects']:
             if (obj['labels'] != NO_LABEL).any():
@@ -171,8 +174,8 @@ def fit(train, val, args, out_dir, verbose=True):
 
 def main():
     args = parse_args()
-    train = load_split(args.sequences_dir, 'train')
-    val = load_split(args.sequences_dir, 'val')
+    train = load_split(args.sequences_dir, 'all' if args.all_clips else 'train')
+    val = [] if args.all_clips else load_split(args.sequences_dir, 'val')
     if not train:
         sys.exit('no labeled train sequences found in {}'.format(args.sequences_dir))
     print('train objects: {}  val objects: {}'.format(len(train), len(val)))

@@ -38,6 +38,9 @@ def parse_args():
     parser.add_argument('--weight-decay', type=float, default=5e-4)
     parser.add_argument('--seed', type=int, default=480)
     parser.add_argument('--device', default='auto')
+    parser.add_argument('--zoom-out', type=float, default=0.0,
+                        help='if > 0, half the frames get shrunk to between this fraction and full size and pasted on a '
+                             'plain canvas, so far-away objects show up in training too (0.4 in the report, off by default)')
     return parser.parse_args()
 
 
@@ -86,6 +89,33 @@ def augment(image, boxes, rng):
     return image, boxes
 
 
+def zoom_out(image, boxes, rng, smallest):
+    '''
+    Shrinks the frame onto a plain canvas of the same size, a scale augmentation (lecture 13)
+
+    Arg(s):
+        image : torch.Tensor 3 x H x W in [0, 1]
+        boxes : torch.Tensor N x 4
+        smallest : float smallest scale to draw
+    Returns:
+        torch.Tensor, torch.Tensor : augmented image and boxes
+    '''
+    if rng.random() < 0.5:
+        return image, boxes
+    scale = rng.uniform(smallest, 1.0)
+    height, width = image.shape[1:]
+    new_height, new_width = int(height * scale), int(width * scale)
+    small = torch.nn.functional.interpolate(image[None], size=(new_height, new_width), mode='bilinear',
+                                            align_corners=False)[0]
+    # mean color instead of black so the border doesn't look like an edge the detector should care about
+    canvas = image.mean(dim=(1, 2), keepdim=True).expand(3, height, width).clone()
+    left = int(rng.integers(0, width - new_width + 1))
+    top = int(rng.integers(0, height - new_height + 1))
+    canvas[:, top:top + new_height, left:left + new_width] = small
+    shift = torch.tensor([left, top, left, top], dtype=boxes.dtype)
+    return canvas, boxes * scale + shift
+
+
 def build_model():
     model = torchvision.models.detection.fasterrcnn_mobilenet_v3_large_fpn(
         weights=torchvision.models.detection.FasterRCNN_MobileNet_V3_Large_FPN_Weights.DEFAULT)
@@ -132,6 +162,8 @@ def main():
             for k in order[first:first + args.batch_size]:
                 path, boxes, labels = frames[k]
                 image, box_tensor = augment(images[path], torch.from_numpy(boxes), rng)
+                if args.zoom_out > 0:
+                    image, box_tensor = zoom_out(image, box_tensor, rng, args.zoom_out)
                 batch_images.append(image.to(device))
                 targets.append({'boxes': box_tensor.to(device), 'labels': torch.from_numpy(labels).to(device)})
             # in train mode it returns the RPN and head losses instead of detections

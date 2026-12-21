@@ -21,7 +21,7 @@ from scripts.crossval import load_folds, run
 
 # (name in the table, how to read it from one method's results)
 MEASURES = [
-    ('clips right (of 30)', lambda r: r['stories']['all']['right']),
+    ('clips right', lambda r: r['stories']['all']['right']),
     ('clips right, no alert on any other object', lambda r: r['stories']['all']['right_no_clutter_alerts']),
     ('per-frame macro-F1, all objects', lambda r: r['frames']['macro_f1']),
     ('per-frame macro-F1, labeled objects only', lambda r: r['frames_labeled_objects_only']['macro_f1']),
@@ -52,7 +52,7 @@ def main():
         per_seed[seed] = {method: {name: float(get(results['methods'][method])) for name, get in MEASURES}
                           for method in ('rules', 'gru')}
         print('seed {}: GRU clips right {:.0f}, macro-F1 {:.3f}'.format(
-            seed, per_seed[seed]['gru']['clips right (of 30)'], per_seed[seed]['gru']['per-frame macro-F1, all objects']))
+            seed, per_seed[seed]['gru']['clips right'], per_seed[seed]['gru']['per-frame macro-F1, all objects']))
 
     # sample standard deviation (ddof=1), since 5 seeds are a sample of the seeds we could have picked
     summary = {method: {name: {'mean': float(np.mean([per_seed[s][method][name] for s in args.seeds])),

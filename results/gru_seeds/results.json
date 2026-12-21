@@ -14,7 +14,7 @@
   "per_seed": {
     "480": {
       "rules": {
-        "clips right (of 30)": 28.0,
+        "clips right": 28.0,
         "clips right, no alert on any other object": 20.0,
         "per-frame macro-F1, all objects": 0.883788244041518,
         "per-frame macro-F1, labeled objects only": 0.9697938908916672,
@@ -23,7 +23,7 @@
         "false alerts per minute": 0.6762981702060477
       },
       "gru": {
-        "clips right (of 30)": 27.0,
+        "clips right": 27.0,
         "clips right, no alert on any other object": 15.0,
         "per-frame macro-F1, all objects": 0.8272254787817453,
         "per-frame macro-F1, labeled objects only": 0.9785279640418697,
@@ -34,7 +34,7 @@
     },
     "481": {
       "rules": {
-        "clips right (of 30)": 28.0,
+        "clips right": 28.0,
         "clips right, no alert on any other object": 20.0,
         "per-frame macro-F1, all objects": 0.883788244041518,
         "per-frame macro-F1, labeled objects only": 0.9697938908916672,
@@ -43,7 +43,7 @@
         "false alerts per minute": 0.6762981702060477
       },
       "gru": {
-        "clips right (of 30)": 27.0,
+        "clips right": 27.0,
         "clips right, no alert on any other object": 15.0,
         "per-frame macro-F1, all objects": 0.8188847824831074,
         "per-frame macro-F1, labeled objects only": 0.979179852825297,
@@ -54,7 +54,7 @@
     },
     "482": {
       "rules": {
-        "clips right (of 30)": 28.0,
+        "clips right": 28.0,
         "clips right, no alert on any other object": 20.0,
         "per-frame macro-F1, all objects": 0.883788244041518,
         "per-frame macro-F1, labeled objects only": 0.9697938908916672,
@@ -63,7 +63,7 @@
         "false alerts per minute": 0.6762981702060477
       },
       "gru": {
-        "clips right (of 30)": 27.0,
+        "clips right": 27.0,
         "clips right, no alert on any other object": 15.0,
         "per-frame macro-F1, all objects": 0.8249288554618995,
         "per-frame macro-F1, labeled objects only": 0.9796241657479787,
@@ -74,7 +74,7 @@
     },
     "483": {
       "rules": {
-        "clips right (of 30)": 28.0,
+        "clips right": 28.0,
         "clips right, no alert on any other object": 20.0,
         "per-frame macro-F1, all objects": 0.883788244041518,
         "per-frame macro-F1, labeled objects only": 0.9697938908916672,
@@ -83,7 +83,7 @@
         "false alerts per minute": 0.6762981702060477
       },
       "gru": {
-        "clips right (of 30)": 27.0,
+        "clips right": 27.0,
         "clips right, no alert on any other object": 14.0,
         "per-frame macro-F1, all objects": 0.8227348720781533,
         "per-frame macro-F1, labeled objects only": 0.9813573750003076,
@@ -94,7 +94,7 @@
     },
     "484": {
       "rules": {
-        "clips right (of 30)": 28.0,
+        "clips right": 28.0,
         "clips right, no alert on any other object": 20.0,
         "per-frame macro-F1, all objects": 0.883788244041518,
         "per-frame macro-F1, labeled objects only": 0.9697938908916672,
@@ -103,7 +103,7 @@
         "false alerts per minute": 0.6762981702060477
       },
       "gru": {
-        "clips right (of 30)": 26.0,
+        "clips right": 26.0,
         "clips right, no alert on any other object": 15.0,
         "per-frame macro-F1, all objects": 0.8208037412194024,
         "per-frame macro-F1, labeled objects only": 0.9555418315760326,
@@ -115,7 +115,7 @@
   },
   "summary": {
     "rules": {
-      "clips right (of 30)": {
+      "clips right": {
         "mean": 28.0,
         "std": 0.0
       },
@@ -145,7 +145,7 @@
       }
     },
     "gru": {
-      "clips right (of 30)": {
+      "clips right": {
         "mean": 26.8,
         "std": 0.4472135954999579
       },

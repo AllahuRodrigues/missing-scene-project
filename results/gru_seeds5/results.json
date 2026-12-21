@@ -1,0 +1,180 @@
+{
+  "seeds": [
+    480,
+    481,
+    482,
+    483,
+    484
+  ],
+  "fold_sequences": [
+    "courtyard=results/sequences5/courtyard",
+    "library=results/sequences5/library",
+    "lounge=results/sequences5/lounge",
+    "woodroom=results/sequences5/woodroom",
+    "quad=results/sequences5/quad"
+  ],
+  "per_seed": {
+    "480": {
+      "rules": {
+        "clips right": 37.0,
+        "clips right, no alert on any other object": 31.0,
+        "per-frame macro-F1, all objects": 0.9027151291626511,
+        "per-frame macro-F1, labeled objects only": 0.9592195471975131,
+        "not visible precision": 0.643507972665148,
+        "not visible recall": 0.8560606060606061,
+        "false alerts per minute": 1.5352967869668706
+      },
+      "gru": {
+        "clips right": 36.0,
+        "clips right, no alert on any other object": 27.0,
+        "per-frame macro-F1, all objects": 0.8232863871723065,
+        "per-frame macro-F1, labeled objects only": 0.9387108616265546,
+        "not visible precision": 0.7070457354758962,
+        "not visible recall": 0.8666666666666667,
+        "false alerts per minute": 5.181626656013188
+      }
+    },
+    "481": {
+      "rules": {
+        "clips right": 37.0,
+        "clips right, no alert on any other object": 31.0,
+        "per-frame macro-F1, all objects": 0.9027151291626511,
+        "per-frame macro-F1, labeled objects only": 0.9592195471975131,
+        "not visible precision": 0.643507972665148,
+        "not visible recall": 0.8560606060606061,
+        "false alerts per minute": 1.5352967869668706
+      },
+      "gru": {
+        "clips right": 36.0,
+        "clips right, no alert on any other object": 28.0,
+        "per-frame macro-F1, all objects": 0.8442294795123276,
+        "per-frame macro-F1, labeled objects only": 0.9714653125303587,
+        "not visible precision": 0.6854663774403471,
+        "not visible recall": 0.9575757575757575,
+        "false alerts per minute": 4.605890360900611
+      }
+    },
+    "482": {
+      "rules": {
+        "clips right": 37.0,
+        "clips right, no alert on any other object": 31.0,
+        "per-frame macro-F1, all objects": 0.9027151291626511,
+        "per-frame macro-F1, labeled objects only": 0.9592195471975131,
+        "not visible precision": 0.643507972665148,
+        "not visible recall": 0.8560606060606061,
+        "false alerts per minute": 1.5352967869668706
+      },
+      "gru": {
+        "clips right": 36.0,
+        "clips right, no alert on any other object": 27.0,
+        "per-frame macro-F1, all objects": 0.8310383219027265,
+        "per-frame macro-F1, labeled objects only": 0.9569232535806006,
+        "not visible precision": 0.7210965435041716,
+        "not visible recall": 0.9166666666666666,
+        "false alerts per minute": 3.838241967417176
+      }
+    },
+    "483": {
+      "rules": {
+        "clips right": 37.0,
+        "clips right, no alert on any other object": 31.0,
+        "per-frame macro-F1, all objects": 0.9027151291626511,
+        "per-frame macro-F1, labeled objects only": 0.9592195471975131,
+        "not visible precision": 0.643507972665148,
+        "not visible recall": 0.8560606060606061,
+        "false alerts per minute": 1.5352967869668706
+      },
+      "gru": {
+        "clips right": 35.0,
+        "clips right, no alert on any other object": 27.0,
+        "per-frame macro-F1, all objects": 0.83027720872284,
+        "per-frame macro-F1, labeled objects only": 0.9411672711993067,
+        "not visible precision": 0.7093596059113301,
+        "not visible recall": 0.8727272727272727,
+        "false alerts per minute": 4.7978024592714705
+      }
+    },
+    "484": {
+      "rules": {
+        "clips right": 37.0,
+        "clips right, no alert on any other object": 31.0,
+        "per-frame macro-F1, all objects": 0.9027151291626511,
+        "per-frame macro-F1, labeled objects only": 0.9592195471975131,
+        "not visible precision": 0.643507972665148,
+        "not visible recall": 0.8560606060606061,
+        "false alerts per minute": 1.5352967869668706
+      },
+      "gru": {
+        "clips right": 36.0,
+        "clips right, no alert on any other object": 28.0,
+        "per-frame macro-F1, all objects": 0.8440275917868325,
+        "per-frame macro-F1, labeled objects only": 0.9637786459662849,
+        "not visible precision": 0.7108294930875576,
+        "not visible recall": 0.9348484848484848,
+        "false alerts per minute": 5.565450852754906
+      }
+    }
+  },
+  "summary": {
+    "rules": {
+      "clips right": {
+        "mean": 37.0,
+        "std": 0.0
+      },
+      "clips right, no alert on any other object": {
+        "mean": 31.0,
+        "std": 0.0
+      },
+      "per-frame macro-F1, all objects": {
+        "mean": 0.9027151291626512,
+        "std": 1.2412670766236366e-16
+      },
+      "per-frame macro-F1, labeled objects only": {
+        "mean": 0.9592195471975131,
+        "std": 0.0
+      },
+      "not visible precision": {
+        "mean": 0.643507972665148,
+        "std": 0.0
+      },
+      "not visible recall": {
+        "mean": 0.8560606060606061,
+        "std": 0.0
+      },
+      "false alerts per minute": {
+        "mean": 1.5352967869668706,
+        "std": 0.0
+      }
+    },
+    "gru": {
+      "clips right": {
+        "mean": 35.8,
+        "std": 0.4472135954999579
+      },
+      "clips right, no alert on any other object": {
+        "mean": 27.4,
+        "std": 0.5477225575051661
+      },
+      "per-frame macro-F1, all objects": {
+        "mean": 0.8345717978194067,
+        "std": 0.009232717588445677
+      },
+      "per-frame macro-F1, labeled objects only": {
+        "mean": 0.9544090689806211,
+        "std": 0.014202151806447445
+      },
+      "not visible precision": {
+        "mean": 0.7067595510838606,
+        "std": 0.013060964838005104
+      },
+      "not visible recall": {
+        "mean": 0.9096969696969696,
+        "std": 0.03934437441337448
+      },
+      "false alerts per minute": {
+        "mean": 4.7978024592714705,
+        "std": 0.650805589452581
+      }
+    }
+  }
+}

@@ -20,6 +20,11 @@ detector fine-tuned on our own objects and a check for people standing in front 
 28 of the 30 clips right and the GRU 27. Full numbers are in [Results](#results-on-our-30-clips), including
 everything that didn't work along the way.
 
+Then we filmed 16 more clips in 2 new places, after freezing every setting. Untouched, the system got 8 of
+16, which showed us a camera model that broke on a real bump and a detector that couldn't see small objects.
+After fixing both, testing all 5 places on 46 clips with models that never saw the test place, both methods
+get 44 of 46. That's in [Two more places](#two-more-places-filmed-after-we-froze-everything).
+
 ![The same moment in a courtyard clip with the rules on top and the GRU below: someone sits in front of the backpack, the rules keep it unchanged, the GRU calls it not visible](docs/blocked_not_gone.jpg)
 
 *The hard case, 9 s into a courtyard clip, with models that never saw the courtyard. Someone is sitting right
@@ -39,7 +44,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-That should end with `39 passed`. The tests use a fake detector, so they download nothing.
+That should end with `48 passed`. The tests use a fake detector, so they download nothing.
 
 ```bash
 python scripts/make_synthetic_clips.py
@@ -53,18 +58,25 @@ The demo should print `moved` around 6.4 s, `new object` around 9.9 s, and `not 
 write `outputs/demo/annotated.mp4` and `outputs/demo/summary.png`. The first run downloads the pretrained
 detector (74 MB) and ResNet18 (45 MB) from PyTorch.
 
-Three of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
-`models/detector_all_locations.pt`; they're too big for git):
+Five of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
+`models/detector_five_places.pt`; they're too big for git):
 
 ```bash
-python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV --detector-checkpoint models/detector_all_locations.pt --out-dir outputs/demo_blocked
+python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV --detector-checkpoint models/detector_five_places.pt --out-dir outputs/demo_blocked
 ```
 
-Someone sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. The
-other two are `sample_clips/lounge_bottle_still_1.MOV` (bottle moved) and
-`sample_clips/library_backpack_removed_1.MOV` (backpack taken). Without a GPU the demo is slower (about
-1.2 s a frame on an M1 Max CPU) but works the same. These two models trained on all 30 clips, these three
-included, so this shows the system working, not a held-out test.
+Someone sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. Swap in
+the other four the same way:
+
+- `sample_clips/lounge_bottle_still_1.MOV`: the bottle gets moved, reported at 8.4 s.
+- `sample_clips/library_backpack_removed_1.MOV`: the backpack gets taken, not visible at 7.8 s.
+- `sample_clips/woodroom_camera_bump_1.MOV`: someone knocks the stand, nothing gets reported, which is right.
+- `sample_clips/quad_lookalike_1.MOV`: two white bottles, the right one gets moved, reported at 9.2 s while
+  its twin stays unchanged.
+
+Add `--method gru --checkpoint models/gru_five_places.pt` for the GRU's answers (the look-alike move at 7.8 s).
+Without a GPU the demo is slower (about 1.2 s a frame on an M1 Max CPU) but works the same. These two models
+trained on all 46 clips, these five included, so this shows the system working, not a held-out test.
 
 To get the report's main table (Table 4) back from the object sequences and GRUs we saved for each fold, no
 videos needed, in under a minute:
@@ -101,9 +113,10 @@ Every frame goes through the same steps:
    or more and not tiny (under 600 px at 640 wide). People, cars, chairs, and plants are never remembered,
    otherwise every person walking by and every chair in the room becomes a "change".
 2. **Check if the camera moved.** If someone bumps the tripod, every object shifts in the image even though
-   nothing really moved. So we match SIFT features on the background against the first frame (lecture 8) and
-   fit an affine transform with RANSAC (lectures 9 and 11), using our own code from Assignment 02. Keypoints
-   inside object boxes are left out, since the objects are exactly the things that might move on their own.
+   nothing moved. So we match SIFT features on the background against the first frame (lecture 8) and fit a
+   homography with RANSAC (lectures 9 and 11), using our own code from Assignment 02 plus Hartley's point
+   normalization. A bump mostly rotates the phone, and a rotating camera is exactly a homography. Keypoints
+   inside object boxes are left out, since the objects are the things that might move on their own.
 3. **Describe each object.** Each crop goes through ResNet18 (lectures 12 and 13, same network as Exercise 05)
    to get a 512-number description of how it looks.
 4. **Match against memory.** A detection is the same object if its box overlaps where we last saw it (IoU),
@@ -199,6 +212,12 @@ That's one training run per fold, so we trained the GRUs again with seeds 480 to
 settings (`scripts/gru_seeds.py`). Over the five runs the GRU got 26.8 ± 0.4 clips right, macro-F1 0.823 ± 0.003
 on all objects and 0.975 ± 0.011 on the labeled objects, and 5.3 ± 0.7 false alerts a minute. So the run above
 is typical, and the tie on the labeled objects isn't a lucky seed.
+
+With 30 clips one clip is 3.3 points, so `crossval.py` also resamples whole clips 2,000 times for 95% intervals,
+with the same resampled clips for both methods. Rules minus GRU: clips right [0, 3], so 28 vs 27 could be no
+difference at all; macro-F1 on the labeled objects [-0.03, 0.04], a tie. The rules' lead on everything else
+holds up: macro-F1 on all objects [0.03, 0.09], clips right with no other alert [1, 9], and 1.6 to 9.5 fewer
+false alerts a minute.
 
 We time each change from the pick-up, not the set-down. The tracker follows a carried object, so both methods
 call every move 1.4 to 2.7 s before it's set down, and timed from the set-down every move would score 0 s. The
@@ -416,9 +435,9 @@ python scripts/run_demo.py --before before.mp4 --after after.mp4
 
 Everything lands in `outputs/demo/`: `annotated.mp4`, `summary.png`, `states.csv` (every object, every
 frame), and `events.csv` (just the changes). Add `--no-camera-check` if the camera is definitely fixed, and
-`--method gru --checkpoint models/gru_all_clips.pt` to show the GRU's answers instead of the rules. That
-checkpoint is the GRU trained on all 30 of our clips, so it works without training anything. On our objects,
-add `--detector-checkpoint models/detector_all_locations.pt` (in the submission zip; on GitHub you rebuild it,
+`--method gru --checkpoint models/gru_five_places.pt` to show the GRU's answers instead of the rules. That
+checkpoint is the GRU trained on all 46 of our clips, so it works without training anything. On our objects,
+add `--detector-checkpoint models/detector_five_places.pt` (in the submission zip; on GitHub you rebuild it,
 see below).
 
 ## Label the clips
@@ -500,9 +519,18 @@ Then run `extract_sequences.py` once per place with `--detector-checkpoint model
 python scripts/crossval.py --fold-sequences courtyard=outputs/seq_courtyard library=outputs/seq_library lounge=outputs/seq_lounge --out-dir outputs/crossval_finetuned
 ```
 
-The demo detector is trained on all three places (`--train-locations courtyard library lounge --out
-models/detector_all_locations.pt`). The detectors are 76 MB each, so they're not in git. The submission zip
-has `detector_all_locations.pt`; the three per-place ones are rebuilt with the commands above.
+The detectors are 76 MB each, so they're not in git. The submission zip has the demo detector,
+`detector_five_places.pt`, trained on all five places with zoom-out:
+
+```bash
+python scripts/finetune_detector.py --labels data/all/detector_boxes.csv --frames-dir outputs/detector_frames_all --train-locations courtyard library lounge woodroom quad --zoom-out 0.4 --out models/detector_five_places.pt
+```
+
+That needs `data/all/detector_boxes.csv`'s frames, made by `make_detector_labels.py` with `--clips data/all/clips.csv
+--objects data/all/objects.csv --resting data/all/resting_boxes.csv --out data/all/detector_boxes.csv --frames-dir
+outputs/detector_frames_all` (all 46 videos needed). The per-place detectors for the five-place test are the
+same command with four places and `--out models/zoom/detector_test_<place>.pt`. The demo GRU is
+`python scripts/train_gru.py --all-clips --sequences-dir results/sequences5_zoom/all_places --out-dir outputs/gru_five_places`.
 
 To redo the table of everything we tried, and the five GRU seeds, from the sequences in `results/`:
 
@@ -518,6 +546,95 @@ GRU training settings: SGD with learning rate 0.05, momentum 0.9, weight decay 5
 GRU hidden size 32, seed 480. The cross-entropy loss is weighted by 1 / how often each state shows up,
 because almost every frame is "unchanged" and without the weights the network can score low loss by
 never reporting anything.
+
+## Two more places, filmed after we froze everything
+
+Every setting above was picked while looking at our 30 clips, so those numbers can't tell us how the system
+does somewhere new. So we filmed 16 more clips in two places we'd never filmed, a wood-paneled room (indoor)
+and a stone bench on a quad (outdoor), 8 each. Besides the five usual kinds, each place has a bumped camera,
+two look-alike bottles, and a second backpack set on top of ours for a few seconds. We also swapped in a white
+metal bottle the detector had never seen. The labels are in `data/fresh/` (see `data/README.md`).
+
+### First, nothing changed
+
+`scripts/fresh_test.py` runs the new clips through the detector and GRU trained on the first 30 clips, with the
+settings exactly as they were. It trains nothing and refuses to run if a "new" place is already in
+`data/clips.csv`.
+
+| | rules | GRU |
+|---|---|---|
+| clips right, out of 16 | 8 | 8 |
+| wood room (8) | 7 | 7 |
+| quad (8) | 1 | 1 |
+| tracker never found the changed object | 7 | 7 |
+
+That's the one clean held-out number we have, and it found two real problems:
+
+- **The camera bump.** The camera check caught it, but the affine fit put the bottle 55 px from where it was,
+  so the rules called it moved. A bump mostly turns the phone, and a turning camera is a homography. We went
+  back to the homography from Assignment 02, this time with Hartley's normalization, and it's within 2 px.
+  With the same detector and GRU that made the wood room 8 of 8 (`results/fresh_homography/`). We changed it
+  after seeing this clip, so 9 of 16 isn't a held-out number anymore. The 8 is.
+- **The quad.** The objects there are tiny, the bottle is about 16 x 47 px at our 640-wide processing size, and
+  the detector just never saw them. Even a detector trained on the other four places found no bottle or book
+  at the quad at confidence 0.05.
+
+### Then, training on all five places
+
+Same leave-one-place-out test as before, now with 5 places and all 46 clips: each place gets tested by a
+detector fine-tuned on the other four and a GRU trained on the other four.
+
+For the quad we added one augmentation to the detector training (`--zoom-out 0.4`): half the frames get shrunk
+to 40 to 100% of their size and pasted on a plain canvas, so the detector also practices on small objects. We
+picked it after seeing the quad fail, so we reran every fold with it, not only the quad.
+
+| | rules | GRU | rules, zoom-out | GRU, zoom-out |
+|---|---|---|---|---|
+| clips right, all 46 | 37 | 36 | **44** | **44** |
+| first 30 clips | 29 | 28 | 29 | 29 |
+| 16 new clips | 8 | 8 | 15 | 15 |
+| tracker never found the changed object | 8 | 8 | 1 | 1 |
+| clips right with no alert on any other object | 31 | 27 | **35** | 32 |
+| same, first 30 clips | 25 | 21 | 21 | 19 |
+| per-frame macro-F1 | 0.90 | 0.82 | 0.88 | 0.85 |
+| per-frame macro-F1, the labeled objects only | 0.96 | 0.94 | 0.95 | **0.97** |
+| false alerts per minute on clips where nothing changed | 1.5 | 5.2 | **0.6** | 0.8 |
+
+Zoom-out pretty much fixed the quad (1 of 8 to 7 of 8) and cut false alerts. The cost is on the first 30
+clips: more small boxes means more short-lived clutter, so fewer of those clips are free of any extra alert.
+
+The two clips both methods still miss: one courtyard "book added" (missed by every version we ever ran), and
+the quad clip with the bag on top. That one fails the way we expected, since the system only knows people as
+things that block. In the wood-room version it counts as right, but for the wrong reason: the pink bag sits
+where ours was and gets matched as our bag. Both look-alike clips work: on the quad the bottle that moved gets
+called moved and its twin stays unchanged, and in the wood room the second bottle gets reported as new.
+
+Over five GRU seeds without zoom-out (`results/gru_seeds5/`), the GRU averaged 35.8 ± 0.4 clips right.
+
+To redo these from the saved sequences, no videos needed:
+
+```bash
+python scripts/fresh_test.py --skip-extract --sequences-dir results/fresh_frozen/sequences --out-dir outputs/fresh
+```
+
+```bash
+python scripts/crossval.py --objects data/all/objects.csv --gru-dir results/crossval5_zoom --out-dir outputs/five_places_zoom --fold-sequences courtyard=results/sequences5_zoom/courtyard library=results/sequences5_zoom/library lounge=results/sequences5_zoom/lounge woodroom=results/sequences5_zoom/woodroom quad=results/sequences5_zoom/quad
+```
+
+The first prints 8/16 for both methods, the second 44/46. Swap `sequences5_zoom` for `sequences5` and
+`crossval5_zoom` for `crossval5` to get the run without zoom-out (37 and 36).
+
+### Labeling more places
+
+Put the new videos in the same `clips/` folder as the others and label them into their own folder, so they never
+mix with the first 30:
+
+```bash
+python scripts/label_clips.py --data-dir data/fresh --video ../clips/woodroom_bottle_moved_1.MOV --location woodroom --setting indoor --split test
+```
+
+A bumped-camera clip gets the event `camera` (you mark when the stand got bumped), and in a look-alike clip both
+bottles get a row. Then `python scripts/fresh_test.py` with the videos in place.
 
 ## Smoke test on synthetic clips
 
@@ -550,8 +667,10 @@ only show the pipeline works from start to finish.
   fitting a homography on all of them gave a 138-pixel shift. Pixel coordinates in the hundreds put numbers
   around 100,000 next to numbers equal to 1 in the same matrix, and the eigenvector of A^T A comes out mostly
   rounding error. The standard fix is Hartley's normalization (move the points to zero mean and an average
-  distance of sqrt(2) before the fit), which we skipped. We went with an affine fit by least squares instead:
-  a tripod bump is close to affine anyway. `scene_memory/geometry.py` has the details.
+  distance of sqrt(2) before the fit), which we skipped at first and switched to an affine fit instead. The
+  first real bump we filmed showed that was the wrong call: after the wood-room bump the affine fit put the
+  bottle 55 px from where it was, more than half its box, so the rules called it moved. With the
+  normalization added back, the homography puts it within 2 px. `scene_memory/geometry.py` has both.
 - **A moving object can look like a moving camera.** A textured object carried across the frame had more
   SIFT matches than the background, so RANSAC picked the object's motion as the winner. Masking out object
   boxes before matching fixed it, and a test checks it stays fixed.
@@ -570,28 +689,27 @@ only show the pipeline works from start to finish.
 
 ## Limitations
 
-- Walking around with the camera breaks the affine assumption. Frames where the background match is too weak
-  are marked "camera uncertain", and the rules don't make any new calls on those frames.
+- The homography covers a camera that turns in place or a flat scene. Walking around with the camera breaks it.
+  Frames where the background match is too weak are marked "camera uncertain", and the rules don't make any new
+  calls on those frames.
 - Finding a moved object again depends on it still looking the same (similarity of at least 0.8). If that
   fails, it shows up as "not visible" at the old spot plus a "new" object at the new one.
 - The stock detector only remembers the COCO classes in `scene_memory/config.py`, and mostly misses a
   backpack lying flat. The fine-tuned one fixes that but only knows our backpack, bottle, and book.
-- Objects added outdoors are still missed: the fine-tuned detector finds the courtyard book 39% of the time,
-  so neither courtyard "book added" clip works. More outdoor training frames would be the fix.
+- One outdoor "book added" clip in the courtyard still fails in every version we ran.
+- Only people count as something in front of an object. A bag set in front of ours makes ours look gone, and in
+  the wood room the bag on top got matched as ours instead.
 - If someone stands in front of an object and it really is taken during that time, the person check holds the
   alert until they step away.
-- New-object reports are still the weakest output: 2 right out of 13. Most of the fake ones are short-lived
-  detections near people.
-- Only the one object that changes in each clip is labeled. Every other object is assumed to stay put, so the
-  per-frame scores on those objects rest on that guess.
-- Every clip was filmed with the phone on a fixed stand. The camera check has only been tested on the synthetic
-  clips with a slow pan, never on real camera movement.
-- No clip has two similar-looking objects of the same kind. Two identical bottles could swap identities
-  through the appearance match, and we haven't tested it.
-- 30 clips in 3 places is small. One clip is 3 percentage points, so 28 against 27 isn't a real difference.
+- New-object reports are still the weakest output: 6 right out of 17 reports on all 46 clips. Most of the fake
+  ones are short-lived detections near people.
+- Only the objects that change are labeled. Every other object is assumed to stay put, so the per-frame scores
+  on those objects rest on that guess.
+- We picked the settings after seeing the first 30 clips, and the homography and zoom-out after seeing the new
+  16. The only clean held-out number is the frozen 8 of 16.
+- 46 clips in 5 places is still small, and each place has only one camera bump and one look-alike clip.
 - Each GRU fold trains on sequences from a detector that was fine-tuned on those same training clips, so its
-  training inputs are a little cleaner than its test inputs (in the courtyard fold the labeled object was seen
-  in 97.7% of its frames on training clips against 91.2% on test clips).
+  training inputs are a little cleaner than its test inputs.
 - The proposal's 1D temporal-convolution baseline ("if time permits") isn't implemented, and neither are the
   SceneDiff and TAO evaluations.
 
@@ -600,7 +718,7 @@ only show the pipeline works from start to finish.
 | file | what it does |
 |---|---|
 | `scene_memory/config.py` | every threshold, with the reason for its value |
-| `scene_memory/geometry.py` | affine least squares and RANSAC, from our Assignment 02 |
+| `scene_memory/geometry.py` | homography (normalized DLT), affine least squares, and RANSAC, from our Assignment 02 |
 | `scene_memory/camera_motion.py` | did the camera move since the first frame? |
 | `scene_memory/detector.py` | the pretrained Faster R-CNN |
 | `scene_memory/appearance.py` | ResNet18 features and cosine similarity |
@@ -625,11 +743,19 @@ only show the pipeline works from start to finish.
 | `scripts/ablation.py` | redoes the table of everything we tried, from `results/ablation/` |
 | `scripts/gru_seeds.py` | the final test with five GRU seeds, mean and standard deviation |
 | `scripts/benchmark_speed.py` | time per pipeline step |
-| `models/gru_all_clips.pt` | the GRU trained on all 30 clips, for the demo |
+| `scripts/fresh_test.py` | frozen test on places filmed after every setting was fixed |
+| `models/gru_five_places.pt` | the GRU trained on all 46 clips, for the demo |
+| `models/gru_all_clips.pt` | the GRU trained on the first 30 clips, used by the frozen test on the new places |
 | `results/sequences/<place>/` | every clip's object sequences, from the detector that never saw `<place>` |
+| `results/sequences/all_places/` | the same from the detector trained on all three places, what `gru_all_clips.pt` learned from |
 | `results/gru_folds/fold_<place>/` | the GRU tested on `<place>`, with its training log |
 | `results/detector_results.json` | the numbers behind the detector recall tables |
 | `results/detector_detections.json` | every box each detector found on the labeled frames |
 | `results/ablation/` | the object sequences behind each row of the table of everything we tried |
 | `results/gru_seeds/` | the five-seed results |
+| `results/fresh_frozen/`, `results/fresh_homography/` | the new places run with the first-30 models, before and after the camera fix |
+| `results/sequences5/<place>/`, `results/crossval5/` | five-place test without zoom-out: sequences and fold GRUs |
+| `results/sequences5_zoom/<place>/`, `results/crossval5_zoom/` | five-place test with zoom-out, and `all_places/` behind the demo GRU |
+| `results/gru_seeds5/` | five GRU seeds on the five-place test without zoom-out |
+| `data/fresh/`, `data/all/` | labels for the 16 new clips, and all 46 together |
 | `scripts/make_synthetic_clips.py` | fake clips for the smoke test |
