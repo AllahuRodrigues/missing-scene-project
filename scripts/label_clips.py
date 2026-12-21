@@ -33,12 +33,12 @@ EVENT_STEPS = {
         ('time', 'block_end', 'go to when it is fully visible AGAIN, press t')],
     'moved': [
         ('box', '', 'near the START, press b and drag around the object'),
-        ('time', 'pickup_time', 'go to when someone PICKS IT UP, press t'),
+        ('time', 'pickup_time', 'go to when it gets PICKED UP, press t'),
         ('time', 'change_time', 'go to when it is SET DOWN at the new spot, press t'),
         ('box', 'final_', 'at its NEW spot, press b and drag around it')],
     'removed': [
         ('box', '', 'near the START, press b and drag around the object'),
-        ('time', 'pickup_time', 'go to when someone PICKS IT UP, press t'),
+        ('time', 'pickup_time', 'go to when it gets PICKED UP, press t'),
         ('time', 'change_time', 'go to when it is completely OUT OF VIEW, press t')],
     'new': [
         ('time', 'change_time', 'go to when it FIRST APPEARS, press t'),

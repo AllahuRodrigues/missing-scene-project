@@ -46,7 +46,7 @@ def changing_object_box(annotation, t):
         t : float seconds
     Returns:
         numpy[float] or None : where it sits at time t, None if it's not there
-        bool : False when the object is in someone's hands or blocked
+        bool : False when the object is in Murad's hands or blocked
     '''
     event = annotation.event
     if event == 'camera' and t >= annotation.change_time - MARGIN:
@@ -61,7 +61,7 @@ def changing_object_box(annotation, t):
         return None, False
     if event in ('moved', 'removed') and t >= annotation.pickup_time - MARGIN:
         if t < annotation.change_time + MARGIN:
-            return None, False                   # in someone's hands, no box would be right
+            return None, False                   # in Murad's hands, no box would be right
         return (annotation.final_box if event == 'moved' else None), True
     return annotation.box, True
 
@@ -98,7 +98,7 @@ def main():
         # a look-alike clip has two labeled objects, so every one of them adds a box
         clip_annotations = annotations.get(clip.clip_id, [])
         capture = cv2.VideoCapture(clip.video)
-        # our boxes only hold while the camera stays put, and one quad clip drifted 30 px with nobody touching it
+        # our boxes only hold while the camera stays put, and one quad clip drifted 30 px without us touching it
         camera = CameraMotionChecker(Config())
         fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
         step = int(round(SAMPLE_EVERY_SECONDS * fps))

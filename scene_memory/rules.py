@@ -12,7 +12,7 @@ class RuleBasedChangeDetector:
         self.previous_state = {}
         # counted in a row so one jittery box can't set off a move
         self.far_count = {}
-        # only counts time with nobody in the spot, a person in front means hidden, not gone
+        # only counts time with no person in the spot, a person in front means hidden, not gone
         self.uncovered_missing = {}
         self.last_time = {}
 
@@ -37,7 +37,7 @@ class RuleBasedChangeDetector:
             state = previous
 
         elif not saved.visible:
-            # short gaps are usually a missed detection or someone walking past, so wait missing_seconds
+            # short gaps are usually a missed detection or a person walking past, so wait missing_seconds
             if not saved.covered:
                 self.uncovered_missing[object_id] = self.uncovered_missing.get(object_id, 0.0) + step
             missing_for = self.uncovered_missing.get(object_id, 0.0)

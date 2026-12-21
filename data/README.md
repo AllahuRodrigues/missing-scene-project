@@ -42,7 +42,7 @@ start of the clip.
 | `class_name` | all | what it is (`backpack`); for reference, matching does not require the detector to agree |
 | `event` | all | `none`, `moved`, `removed`, `occluded`, `new`, or `camera` |
 | `x1,y1,x2,y2` | all except `new` | where the object is at the start |
-| `pickup_time` | moved, removed | someone starts carrying it (frames from here until `change_time` are not graded) |
+| `pickup_time` | moved, removed | Murad starts carrying it (frames from here until `change_time` are not graded) |
 | `change_time` | moved, removed, new, camera | set down at the new spot / gone from view / first appears / the stand got bumped |
 | `final_x1..final_y2` | moved, new | where it ends up |
 | `block_start`, `block_end` | occluded | when something (a person or another bag) is in front of it |
@@ -61,9 +61,9 @@ Ground truth per frame, from `scene_memory/annotations.py::label_at`:
 | new | evaluated by the new-object check, not per frame |
 
 The proposal planned 64 clips in 8 locations. We recorded 30 in 3: two takes of five clip types per place
-(bottle left alone, bottle moved, backpack taken, someone in front of the backpack, book added), about 15 s
+(bottle left alone, bottle moved, backpack taken, Murad in front of the backpack, book added), about 15 s
 each. Six videos don't show what their file name says, so every label was read off the frames. The real mix
-is 6 no change, 5 someone in front, 8 moved, 7 removed, 4 new. Each clip has exactly one row in `objects.csv`.
+is 6 no change, 5 Murad in front, 8 moved, 7 removed, 4 new. Each clip has exactly one row in `objects.csv`.
 
 ## `fresh/`: two more places, filmed after we froze everything
 
@@ -71,7 +71,7 @@ is 6 no change, 5 someone in front, 8 moved, 7 removed, 4 new. Each clip has exa
 (outdoor, a stone bench in front of a brick building). Same backpack and book as before, but a different bottle
 (a white metal one), which the old detector never saw. Each place has the 5 usual kinds plus 3 new ones:
 
-- `camera_bump`: nothing moves, but someone knocks the phone stand partway through (event `camera`).
+- `camera_bump`: nothing moves, but Murad knocks the phone stand partway through (event `camera`).
 - `lookalike`: two white bottles. In the quad one of them gets moved; in the wood room the second one gets
   added next to the first. Both bottles have a row.
 - `backpack_objblocked`: a second, pink backpack goes on top of ours for about 7 s, then gets taken away.

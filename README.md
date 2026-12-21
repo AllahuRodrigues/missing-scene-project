@@ -12,7 +12,7 @@ separately from where it is now, so it can show you "it was here, now it's there
 ![Our lounge clip after the bottle was moved: a faded ghost of the bottle stays where it was, an arrow points to where it is now, and the memory panel on the right lists it as moved](docs/real_demo_frame.jpg)
 
 *One of our 30 recorded clips (the lounge, 1080p phone video), run with the rules and the detector that never
-saw the lounge. Someone walks in and carries the bottle across the table. The rules call it moved at 8.5 s, 2 s
+saw the lounge. Murad walks in and carries the bottle across the table. The rules call it moved at 8.5 s, 2 s
 after the pick-up and before it's even set down.*
 
 We recorded 30 clips in 3 places on campus and tested every place with models that never saw it. With a
@@ -25,12 +25,12 @@ Then we filmed 16 more clips in 2 new places, after freezing every setting. Unto
 After fixing both, testing all 5 places on 46 clips with models that never saw the test place, both methods
 get 44 of 46. That's in [Two more places](#two-more-places-filmed-after-we-froze-everything).
 
-![The same moment in a courtyard clip with the rules on top and the GRU below: someone sits in front of the backpack, the rules keep it unchanged, the GRU calls it not visible](docs/blocked_not_gone.jpg)
+![The same moment in a courtyard clip with the rules on top and the GRU below: Murad sits in front of the backpack, the rules keep it unchanged, the GRU calls it not visible](docs/blocked_not_gone.jpg)
 
-*The hard case, 9 s into a courtyard clip, with models that never saw the courtyard. Someone is sitting right
+*The hard case, 9 s into a courtyard clip, with models that never saw the courtyard. Murad is sitting right
 in front of the backpack and it hasn't been seen for 4.4 s. The rules (top) know a person is standing in its
 spot, so it's blocked, not gone. The GRU (bottom) called it gone at 6.1 s and took it back at 10.8 s. That's
-the one someone-in-front clip the GRU gets wrong.*
+the one Murad-in-front clip the GRU gets wrong.*
 
 ## For grading: run this first
 
@@ -65,12 +65,12 @@ Five of our real clips and the fine-tuned detector are in the submission zip (`s
 python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV --detector-checkpoint models/detector_five_places.pt --out-dir outputs/demo_blocked
 ```
 
-Someone sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. Swap in
+Murad sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. Swap in
 the other four the same way:
 
 - `sample_clips/lounge_bottle_still_1.MOV`: the bottle gets moved, reported at 8.4 s.
 - `sample_clips/library_backpack_removed_1.MOV`: the backpack gets taken, not visible at 7.8 s.
-- `sample_clips/woodroom_camera_bump_1.MOV`: someone knocks the stand, nothing gets reported, which is right.
+- `sample_clips/woodroom_camera_bump_1.MOV`: Murad knocks the stand, nothing gets reported, which is right.
 - `sample_clips/quad_lookalike_1.MOV`: two white bottles, the right one gets moved, reported at 9.2 s while
   its twin stays unchanged.
 
@@ -112,7 +112,7 @@ Every frame goes through the same steps:
    fine-tuned it on our own backpack, bottle, and book (see results). We keep detections at confidence 0.4
    or more and not tiny (under 600 px at 640 wide). People, cars, chairs, and plants are never remembered,
    otherwise every person walking by and every chair in the room becomes a "change".
-2. **Check if the camera moved.** If someone bumps the tripod, every object shifts in the image even though
+2. **Check if the camera moved.** If one of us bumps the tripod, every object shifts in the image even though
    nothing moved. So we match SIFT features on the background against the first frame (lecture 8) and fit a
    homography with RANSAC (lectures 9 and 11), using our own code from Assignment 02 plus Hartley's point
    normalization. A bump mostly rotates the phone, and a rotating camera is exactly a homography. Keypoints
@@ -133,16 +133,16 @@ Steps 5 and 6 are where the actual question of the project is.
 
 ## The question we're answering
 
-Telling "gone" apart from "someone is standing in front of it" is the hard part. Two ways to decide:
+Telling "gone" apart from "Murad is standing in front of it" is the hard part. Two ways to decide:
 
 - **Rules (our baseline).** Moved means the center shifted more than half the box diagonal for 3 frames
-  in a row. Not visible means missing for 2 seconds while nobody is standing in the spot.
+  in a row. Not visible means missing for 2 seconds while no person is standing in the spot.
 - **A GRU.** A small recurrent network reads each object's history one frame at a time,
   h_t = GRU(x_t, h_t-1), and learns the call from our labeled clips instead of from thresholds we picked.
 
 Both read the exact same tracked observations, so any difference comes from the decision part alone. We
 grade them on clips from locations neither one has seen: precision, recall, and macro-F1 per state, false
-alarms on clips where nothing changed (including the clips where someone just walks in front of an
+alarms on clips where nothing changed (including the clips where Murad just walks in front of an
 object), and how many seconds each takes to notice a real change.
 
 ## Results on our 30 clips
@@ -151,14 +151,14 @@ object), and how many seconds each takes to notice a real change.
 
 We filmed 30 clips, about 15 seconds each, 1080p at 30 fps on a phone on a stand, in 3 places: the library
 (indoor), a lounge (indoor), and a courtyard (outdoor). Each place got two takes of five kinds of clip: a
-bottle sitting there, a bottle moved, a backpack taken away, someone standing in front of the backpack, and
+bottle sitting there, a bottle moved, a backpack taken away, Murad standing in front of the backpack, and
 a book added.
 
 Every label (box, pick-up time, set-down time) was read off the actual frames, not the file names, and that
 mattered: 6 of the 30 videos don't show what their name says. `lounge_bottle_moved_1` is a clip where nothing
 happens and `lounge_bottle_still_1` is the actual move, `library_book_added_2` shows a book being taken away,
 `lounge_book_added_2` shows a book being moved, `lounge_backpack_removed_1` keeps the backpack and moves the
-bottle, and in `lounge_backpack_blocked_1` the backpack gets taken. So the real mix is 6 no change, 5 someone
+bottle, and in `lounge_backpack_blocked_1` the backpack gets taken. So the real mix is 6 no change, 5 Murad
 in front, 8 moved, 7 removed, 4 new. The labels are in `data/objects.csv`; the videos stay out of git (500 MB).
 
 ### How we tested
@@ -169,7 +169,7 @@ then both methods get scored on the held-out place. Every clip is tested exactly
 saw where it was filmed.
 
 The main score is per clip: did the system end up telling the right story? A moved object has to end up
-"moved", a taken object "not visible", a new one reported as new, and in the no-change and someone-in-front
+"moved", a taken object "not visible", a new one reported as new, and in the no-change and Murad-in-front
 clips the object must never get an alert. We also report the per-frame scores from the proposal.
 
 ### Final numbers
@@ -181,7 +181,7 @@ blocked-or-gone check:
 |---|---|---|
 | clips right, out of 30 | 28 | 27 |
 | no change (6) | 6 | 6 |
-| someone standing in front (5) | 5 | 4 |
+| Murad standing in front (5) | 5 | 4 |
 | moved (8) | 8 | 8 |
 | taken away (7) | 7 | 7 |
 | new (4) | 2 | 2 |
@@ -199,7 +199,7 @@ The rules win overall, but look at where. We only labeled the one object per cli
 30 objects the two tie (macro-F1 0.97 vs 0.98). The gap comes from everything else the tracker saved, resting
 objects and detector mistakes, which we assume never change. Every one of the rules' wrong "moved" and "not
 visible" frames is on one of those, and the GRU flags them a lot more: 17 alerts on the no-change and
-someone-in-front clips against 2, and 16 of its 17 are on unlabeled objects. The "clips right" count only
+Murad-in-front clips against 2, and 16 of its 17 are on unlabeled objects. The "clips right" count only
 checks the labeled object, so the stricter count (no alert on anything else either) is 20 for the rules and
 15 for the GRU.
 
@@ -221,7 +221,7 @@ false alerts a minute.
 
 We time each change from the pick-up, not the set-down. The tracker follows a carried object, so both methods
 call every move 1.4 to 2.7 s before it's set down, and timed from the set-down every move would score 0 s. The
-GRU calls removals faster (2.1 s after the pick-up against 3.8 s), often while the object is still in someone's
+GRU calls removals faster (2.1 s after the pick-up against 3.8 s), often while the object is still in Murad's
 hands. The rules wait out their 2 s timer after the object was last seen.
 
 The
@@ -243,7 +243,7 @@ leave-one-place-out test:
 | clips right, out of 30 | 18 | 19 |
 | clips right when the detector found the object (20 clips) | 18 / 20 | 19 / 20 |
 | no change (6) | 5 | 5 |
-| someone standing in front (5) | 1 | 2 |
+| Murad standing in front (5) | 1 | 2 |
 | moved (8) | 6 | 6 |
 | taken away (7) | 4 | 4 |
 | new (4) | 2 | 2 |
@@ -256,8 +256,8 @@ With the stock detector the F1 gap was basically zero, but the GRU raised 40% fe
 catching 91% of the "not visible" frames (the rules caught 100%). If that counts as similar recall, it's the
 "fewer false alerts at similar recall" half of the proposal's GRU target.
 
-The GRU also did a bit better when someone stood in front of the backpack, 2 of 5 clips against 1. The rules
-called "not visible" after 2 seconds no matter what, and people stood there for 2.8 to 7.3 seconds. The GRU
+The GRU also did a bit better when Murad stood in front of the backpack, 2 of 5 clips against 1. The rules
+called "not visible" after 2 seconds no matter what, and Murad stood there for 2.8 to 7.3 seconds. The GRU
 sometimes learned to wait it out. With the fine-tuned detector the rules got 0 of those 5, and the person check
 took them to 5 of 5.
 
@@ -266,7 +266,7 @@ took them to 5 of 5.
 In 10 of the 30 clips the tracker never saved the object that changed, because the detector didn't find it 3
 frames in a row (with the stock detector). When it did find the object, the GRU got 19 out of 20 right. So
 the memory and the decisions worked, and detection was the bottleneck. Here's how often each stock detector
-finds the labeled objects (IoU 0.5, any carried-object class counts) on all 746 frames where nobody covers them
+finds the labeled objects (IoU 0.5, any carried-object class counts) on all 746 frames where no person covers them
 (`scripts/evaluate_detector.py`):
 
 | detector | confidence | backpack | bottle | book | all | extra boxes per frame |
@@ -284,7 +284,7 @@ detector finds far more bottles and books but even fewer backpacks, and it lets 
 ### Fine-tuning the detector on our objects
 
 Labeling hundreds of frames by hand wasn't an option, but the camera never moves, and that does most of the
-work. Every object sitting still has the same box in every frame until someone touches it. We already had
+work. Every object sitting still has the same box in every frame until Murad touches it. We already had
 where the changing object starts and ends (`data/objects.csv`). We added one box per clip for everything else
 on the table (`data/resting_boxes.csv`, read off a pixel grid and checked by eye). `make_detector_labels.py`
 turns that into boxes for every frame at 2 per second. It skips frames where an object is being carried or a
@@ -340,7 +340,7 @@ What each change did:
 
 - **Confidence 0.6 to 0.4** found the object in 7 more clips. That's the biggest single win.
 - **Carried things only** (no chairs, plants, clocks; nothing under 600 px). With every class, the library's
-  chairs and the books on its shelves got remembered, then flagged as gone whenever someone walked in front
+  chairs and the books on its shelves got remembered, then flagged as gone whenever Murad or anyone else walked in front
   of them. Dropping them took false alerts from 25 a minute to 9.
 - **Merging duplicate boxes** across class names and **the one-second rule for new objects** together took
   fake new objects from 37 to 14 and false alerts from 8.8 to 5.1 a minute. They cost us one clip, the second
@@ -350,7 +350,7 @@ What each change did:
   detections bring extra clutter.
 
 - **Fine-tuning the detector** on the other two places found the object in 8 more clips.
-- **The blocked-or-gone check** fixed all 5 someone-in-front clips for the rules and took their false alerts
+- **The blocked-or-gone check** fixed all 5 Murad-in-front clips for the rules and took their false alerts
   from 3.0 a minute to 0.7.
 
 We picked these settings after looking at these clips, so they're tuned to them. That's why the whole table
@@ -377,7 +377,7 @@ python scripts/benchmark_speed.py
 | camera check (SIFT + matching + RANSAC), every 5th frame | 39 ms |
 
 The whole demo on our three sample clips, drawing and video writing included, ran at 4.6 to 8.2 processed frames
-a second with the fine-tuned detector. The slow one is the clip where someone sits in front of the backpack,
+a second with the fine-tuned detector. The slow one is the clip where Murad sits in front of the backpack,
 because the person check runs on every frame where something is missing. We process 10 frames per second of
 video, so that's about half to 0.8x real time. CPU only, the whole demo ran at 0.8 frames a second.
 
@@ -399,7 +399,7 @@ The tests use a fake detector, so they run without downloading anything.
 
 ## Try it in two minutes
 
-No recording needed. This makes a 16-second test clip where someone walks in front of a cup (nothing
+No recording needed. This makes a 16-second test clip where a gray stand-in for a person walks in front of a cup (nothing
 should be reported), the cup gets moved, a second cup shows up, and then the first one is taken away:
 
 ```bash
@@ -680,9 +680,9 @@ only show the pipeline works from start to finish.
 
 - **The detector was the weak link.** With the stock detector, 10 clips failed because it never found the
   object. Fine-tuning on our own objects took that to 2.
-- **Standing in front of something looked like taking it.** People stood in front of the backpack for 2.8 to
+- **Standing in front of something looked like taking it.** Murad stood in front of the backpack for 2.8 to
   7.3 seconds, mostly longer than the 2 s missing timer. Checking for a person in the spot fixed all 5 of those clips.
-- **Chairs and shelf books looked like changes.** With every class on, people walking past furniture
+- **Chairs and shelf books looked like changes.** With every class on, Murad and others walking past furniture
   produced most of the false alerts. Remembering only things people carry fixed most of it.
 - **Our own file names were wrong.** 6 of 30 clips don't show what the name says. Labeling from the frames
   caught it; labeling from the names would have graded the system against the wrong answers.
@@ -699,7 +699,7 @@ only show the pipeline works from start to finish.
 - One outdoor "book added" clip in the courtyard still fails in every version we ran.
 - Only people count as something in front of an object. A bag set in front of ours makes ours look gone, and in
   the wood room the bag on top got matched as ours instead.
-- If someone stands in front of an object and it really is taken during that time, the person check holds the
+- If a person stands in front of an object and it really is taken during that time, the person check holds the
   alert until they step away.
 - New-object reports are still the weakest output: 6 right out of 17 reports on all 46 clips. Most of the fake
   ones are short-lived detections near people.

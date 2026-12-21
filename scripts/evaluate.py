@@ -46,7 +46,7 @@ def evaluate_method(clips, predict, pickups=None):
     Arg(s):
         clips : list[dict] from extract_sequences.py
         predict : function(object dict) -> numpy[int] predicted states per frame
-        pickups : dict[(clip_id, object_id), float] or None, when someone picked each changed object up
+        pickups : dict[(clip_id, object_id), float] or None, when Murad picked each changed object up
     Returns:
         dict : all metrics for one method
     '''

@@ -13,7 +13,7 @@ from scene_memory.boxes import box_iou, scale_box
 from scene_memory.config import MOVED, NO_LABEL, NOT_VISIBLE, UNCHANGED
 
 
-# camera: nothing moves but someone bumps the camera, so every object should stay unchanged
+# camera: nothing moves but Murad bumps the camera, so every object should stay unchanged
 EVENTS = ('none', 'moved', 'removed', 'occluded', 'new', 'camera')
 
 
@@ -113,13 +113,13 @@ def label_at(annotation, time_s):
 
     Arg(s):
         annotation : ObjectAnnotation or None
-            None for an object nobody annotated
+            None for an object we didn't annotate
         time_s : float
             time in the clip, in seconds
     Returns:
         int : UNCHANGED, MOVED, NOT_VISIBLE, or NO_LABEL
     '''
-    # every staged change is annotated, so an object nobody annotated stayed put
+    # every staged change is annotated, so an object we didn't annotate stayed put
     if annotation is None:
         return UNCHANGED
     # occluded objects never left, a person standing in front of the bag is exactly what we should not report

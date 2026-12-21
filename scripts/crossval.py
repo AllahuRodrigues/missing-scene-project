@@ -138,7 +138,7 @@ def story_table(stories):
 
 def load_pickups(path):
     '''
-    Reads when someone picked up each moved or removed object
+    Reads when Murad picked up each moved or removed object
 
     Arg(s):
         path : str objects.csv
