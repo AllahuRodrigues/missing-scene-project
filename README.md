@@ -89,8 +89,14 @@ It should print 28/30 clips right for the rules and 27/30 for the GRU, macro-F1 
 stricter counts (20/30 and 15/30) and the labeled-objects-only macro-F1 (0.970 and 0.979). Leave out
 `--gru-dir` and it trains the three GRUs again first, which gives the same numbers on our machine.
 
-Redoing everything from the videos needs all 30 of them in a `clips/` folder next to this one (about 500 MB,
-not in the zip; see [Train and evaluate](#train-and-evaluate)). Without them those scripts stop with a
+Redoing everything from the videos needs the videos in a `clips/` folder next to this one. They're too big
+for git, so they're on Google Drive:
+
+- the first 30 clips: https://drive.google.com/file/d/1cgWKeDHBOmCzMlMkYsTZs_WEu04sgrRa/view
+- the 16 new clips: https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS?usp=sharing
+
+Unzip both into `clips/`. The 16 new ones come straight off the phone as `IMG_3346.MOV` and so on, so rename them
+with the table in [Labeling more places](#labeling-more-places). Without the videos those scripts stop with a
 message saying what's missing.
 
 ## What you see when it runs
@@ -625,6 +631,29 @@ The first prints 8/16 for both methods, the second 44/46. Swap `sequences5_zoom`
 `crossval5_zoom` for `crossval5` to get the run without zoom-out (37 and 36).
 
 ### Labeling more places
+
+Our 16 new clips came off the phone with camera names. This is which is which (the `.MOV` or `.mov`
+extension doesn't matter on macOS, but rename to `.MOV` on Linux):
+
+| phone file | name in `data/fresh/clips.csv` |
+|---|---|
+| `IMG_3346` | `woodroom_bottle_still_1.MOV` |
+| `IMG_3347` | `woodroom_bottle_moved_1.MOV` |
+| `IMG_3349` | `woodroom_backpack_removed_1.MOV` |
+| `IMG_3350` | `woodroom_backpack_blocked_1.MOV` |
+| `IMG_3351` | `woodroom_book_added_1.MOV` |
+| `IMG_3352` | `woodroom_camera_bump_1.MOV` |
+| `IMG_3353` | `woodroom_lookalike_1.MOV` |
+| `IMG_3354` | `woodroom_backpack_objblocked_1.MOV` |
+| `IMG_3356` | `quad_bottle_still_1.MOV` |
+| `IMG_3357` | `quad_bottle_moved_1.MOV` |
+| `IMG_3358` | `quad_backpack_removed_1.MOV` |
+| `IMG_3359` | `quad_backpack_blocked_1.MOV` |
+| `IMG_3360` | `quad_book_added_1.MOV` |
+| `IMG_3361` | `quad_camera_bump_1.MOV` |
+| `IMG_3362` | `quad_lookalike_1.MOV` |
+| `IMG_3363` | `quad_backpack_objblocked_1.MOV` |
+
 
 Put the new videos in the same `clips/` folder as the others and label them into their own folder, so they never
 mix with the first 30:
