@@ -52,3 +52,25 @@ def test_delay_from_pickup_counts_reports_made_mid_carry():
     assert result['delay_from_pickup_s']['moved']['mean'] == 1.0
     assert result['reported_before_set_down'] == 1
     assert result['mean_delay_s'] == 0.0
+
+
+def test_look_alike_clip_needs_both_objects_right():
+    states = {'a': np.array([0, 0, 1, 1]), 'b': np.array([0, 0, 0, 0])}
+    objects = [{'annotation_id': k, 'is_new': False, 'states': v} for k, v in states.items()]
+    clip_data = {'clip_id': 'x', 'objects': objects,
+                 'annotations': [{'object_id': 'a', 'event': 'moved'}, {'object_id': 'b', 'event': 'none'}]}
+    assert clip_story(clip_data, predict)[:2] == ('look-alike', 'right')
+    # the twin that stayed put getting called moved, the mix-up we filmed this clip to catch
+    states['b'][2:] = 1
+    assert clip_story(clip_data, predict)[:2] == ('look-alike', 'wrong')
+
+
+def test_camera_bump_clip_must_stay_unchanged():
+    assert clip_story(clip('camera', [0, 0, 0]), predict)[:2] == ('camera', 'right')
+    assert clip_story(clip('camera', [0, 1, 1]), predict)[:2] == ('camera', 'wrong')
+
+
+def test_clip_with_nothing_labeled_counts_alerts_on_everything():
+    clip_data = {'clip_id': 'x', 'annotations': [],
+                 'objects': [{'annotation_id': None, 'is_new': False, 'states': np.array([0, 2])}]}
+    assert clip_story(clip_data, predict)[:2] == ('none', 'wrong')

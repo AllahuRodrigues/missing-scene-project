@@ -41,6 +41,7 @@ def test_labels_over_time():
     assert label_at(moved, 3.5) == MOVED
     assert label_at(annotation('removed', change=4.0), 5.0) == NOT_VISIBLE
     assert label_at(annotation('occluded'), 5.0) == UNCHANGED
+    assert label_at(annotation('camera', change=4.0), 5.0) == UNCHANGED   # a bumped camera moves nothing
     assert label_at(None, 5.0) == UNCHANGED
 
 

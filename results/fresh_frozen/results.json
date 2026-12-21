@@ -1,0 +1,761 @@
+{
+  "held_out": true,
+  "commit": "fe818660c954a0f24564514e1d5228b404012183",
+  "settings": {
+    "process_fps": 10.0,
+    "resize_width": 640,
+    "detector_name": "fasterrcnn_mobilenet_v3_large_fpn",
+    "detector_checkpoint": "models/detector_all_locations.pt",
+    "min_detection_score": 0.4,
+    "tracked_classes": [
+      "backpack",
+      "handbag",
+      "suitcase",
+      "umbrella",
+      "bicycle",
+      "laptop",
+      "bottle",
+      "cup",
+      "book",
+      "cell phone",
+      "keyboard",
+      "mouse",
+      "sports ball",
+      "teddy bear",
+      "skateboard",
+      "tennis racket",
+      "vase",
+      "scissors",
+      "remote",
+      "wine glass",
+      "bowl"
+    ],
+    "min_box_area": 600.0,
+    "setup_seconds": 2.0,
+    "confirm_frames": 3,
+    "match_iou": 0.3,
+    "reid_similarity": 0.8,
+    "new_object_seconds": 1.0,
+    "duplicate_iou": 0.5,
+    "pending_iou": 0.5,
+    "appearance_momentum": 0.9,
+    "move_threshold": 0.5,
+    "missing_seconds": 2.0,
+    "person_cover_fraction": 0.25,
+    "occlusion_check": true,
+    "camera_check_every": 5,
+    "sift_features": 1000,
+    "ransac_threshold": 3.0,
+    "ransac_iterations": 200,
+    "min_inliers": 15,
+    "camera_moved_pixels": 5.0,
+    "gru_hidden_size": 32
+  },
+  "detector": "models/detector_all_locations.pt",
+  "gru": "models/gru_all_clips.pt",
+  "locations": [
+    "quad",
+    "woodroom"
+  ],
+  "clips": 16,
+  "methods": {
+    "rules": {
+      "frames": {
+        "macro_f1": 0.7055055772394131,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 1.0,
+            "recall": 0.9621285686541076,
+            "f1": 0.9806988023359398,
+            "support": 5149
+          },
+          {
+            "state": "moved",
+            "precision": 0.3132530120481928,
+            "recall": 1.0,
+            "f1": 0.47706422018348627,
+            "support": 52
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.5311004784688995,
+            "recall": 0.8671875,
+            "f1": 0.658753709198813,
+            "support": 128
+          }
+        ],
+        "confusion_matrix": [
+          [
+            4954,
+            97,
+            98
+          ],
+          [
+            0,
+            52,
+            0
+          ],
+          [
+            0,
+            17,
+            111
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 4,
+        "false_alerts_per_minute": 1.775061205361494,
+        "mean_delay_s": 0.60108242945005,
+        "median_delay_s": 0.09885880077369436,
+        "changes_detected": 3,
+        "changes_missed": 2,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": 0.4019222462203018,
+            "median": 0.4019222462203018,
+            "changes": 1
+          },
+          "removed": {
+            "mean": 3.4505161687498975,
+            "median": 3.4505161687498975,
+            "changes": 2
+          }
+        },
+        "reported_before_set_down": 2
+      },
+      "frames_labeled_objects_only": {
+        "macro_f1": 0.7855235484620123,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 1.0,
+            "recall": 0.9059165858389913,
+            "f1": 0.9506361323155216,
+            "support": 1031
+          },
+          {
+            "state": "moved",
+            "precision": 0.3132530120481928,
+            "recall": 1.0,
+            "f1": 0.47706422018348627,
+            "support": 52
+          },
+          {
+            "state": "not_visible",
+            "precision": 1.0,
+            "recall": 0.8671875,
+            "f1": 0.9288702928870293,
+            "support": 128
+          }
+        ],
+        "confusion_matrix": [
+          [
+            934,
+            97,
+            0
+          ],
+          [
+            0,
+            52,
+            0
+          ],
+          [
+            0,
+            17,
+            111
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 2,
+        "false_alerts_per_minute": 0.887530602680747,
+        "mean_delay_s": 0.60108242945005,
+        "median_delay_s": 0.09885880077369436,
+        "changes_detected": 3,
+        "changes_missed": 2,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          },
+          "removed": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          }
+        },
+        "reported_before_set_down": 0
+      },
+      "macro_f1_by_location": {
+        "quad": 1.0,
+        "woodroom": 0.6497681073026329
+      },
+      "stories": {
+        "none": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "occluded": {
+          "clips": 4,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 2,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "moved": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 0,
+          "clutter_alerts": 1
+        },
+        "removed": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "new": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "camera": {
+          "clips": 2,
+          "right": 0,
+          "wrong": 1,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 0,
+          "clutter_alerts": 1
+        },
+        "look-alike": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "all": {
+          "clips": 16,
+          "right": 8,
+          "wrong": 1,
+          "never_saw_it": 7,
+          "right_no_clutter_alerts": 7,
+          "clutter_alerts": 2
+        }
+      },
+      "story_by_clip": {
+        "quad_backpack_blocked_1": "never saw it",
+        "quad_backpack_objblocked_1": "never saw it",
+        "quad_backpack_removed_1": "right",
+        "quad_book_added_1": "never saw it",
+        "quad_bottle_moved_1": "never saw it",
+        "quad_bottle_still_1": "never saw it",
+        "quad_camera_bump_1": "never saw it",
+        "quad_lookalike_1": "never saw it",
+        "woodroom_backpack_blocked_1": "right",
+        "woodroom_backpack_objblocked_1": "right",
+        "woodroom_backpack_removed_1": "right",
+        "woodroom_book_added_1": "right",
+        "woodroom_bottle_moved_1": "right",
+        "woodroom_bottle_still_1": "right",
+        "woodroom_camera_bump_1": "wrong",
+        "woodroom_lookalike_1": "right"
+      }
+    },
+    "gru": {
+      "frames": {
+        "macro_f1": 0.7108023217763196,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 1.0,
+            "recall": 0.9533890075742862,
+            "f1": 0.9761383972956851,
+            "support": 5149
+          },
+          {
+            "state": "moved",
+            "precision": 0.34210526315789475,
+            "recall": 1.0,
+            "f1": 0.5098039215686275,
+            "support": 52
+          },
+          {
+            "state": "not_visible",
+            "precision": 0.47761194029850745,
+            "recall": 1.0,
+            "f1": 0.6464646464646464,
+            "support": 128
+          }
+        ],
+        "confusion_matrix": [
+          [
+            4909,
+            100,
+            140
+          ],
+          [
+            0,
+            52,
+            0
+          ],
+          [
+            0,
+            0,
+            128
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 3,
+        "false_alerts_per_minute": 1.3312959040211205,
+        "mean_delay_s": 0.03429671516433549,
+        "median_delay_s": 0.0022246220302371,
+        "changes_detected": 3,
+        "changes_missed": 2,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": 0.3019006479481643,
+            "median": 0.3019006479481643,
+            "changes": 1
+          },
+          "removed": {
+            "mean": 1.1002832477284912,
+            "median": 1.1002832477284912,
+            "changes": 2
+          }
+        },
+        "reported_before_set_down": 3
+      },
+      "frames_labeled_objects_only": {
+        "macro_f1": 0.8196118406587916,
+        "per_state": [
+          {
+            "state": "unchanged",
+            "precision": 1.0,
+            "recall": 0.9030067895247332,
+            "f1": 0.9490316004077473,
+            "support": 1031
+          },
+          {
+            "state": "moved",
+            "precision": 0.34210526315789475,
+            "recall": 1.0,
+            "f1": 0.5098039215686275,
+            "support": 52
+          },
+          {
+            "state": "not_visible",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 128
+          }
+        ],
+        "confusion_matrix": [
+          [
+            931,
+            100,
+            0
+          ],
+          [
+            0,
+            52,
+            0
+          ],
+          [
+            0,
+            0,
+            128
+          ]
+        ],
+        "false_alerts_on_no_change_clips": 1,
+        "false_alerts_per_minute": 0.4437653013403735,
+        "mean_delay_s": 0.03429671516433549,
+        "median_delay_s": 0.0022246220302371,
+        "changes_detected": 3,
+        "changes_missed": 2,
+        "delay_from_pickup_s": {
+          "moved": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          },
+          "removed": {
+            "mean": null,
+            "median": null,
+            "changes": 0
+          }
+        },
+        "reported_before_set_down": 0
+      },
+      "macro_f1_by_location": {
+        "quad": 1.0,
+        "woodroom": 0.6647108475292987
+      },
+      "stories": {
+        "none": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "occluded": {
+          "clips": 4,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 2,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "moved": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 0,
+          "clutter_alerts": 1
+        },
+        "removed": {
+          "clips": 2,
+          "right": 2,
+          "wrong": 0,
+          "never_saw_it": 0,
+          "right_no_clutter_alerts": 2,
+          "clutter_alerts": 0
+        },
+        "new": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "camera": {
+          "clips": 2,
+          "right": 0,
+          "wrong": 1,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 0,
+          "clutter_alerts": 1
+        },
+        "look-alike": {
+          "clips": 2,
+          "right": 1,
+          "wrong": 0,
+          "never_saw_it": 1,
+          "right_no_clutter_alerts": 1,
+          "clutter_alerts": 0
+        },
+        "all": {
+          "clips": 16,
+          "right": 8,
+          "wrong": 1,
+          "never_saw_it": 7,
+          "right_no_clutter_alerts": 7,
+          "clutter_alerts": 2
+        }
+      },
+      "story_by_clip": {
+        "quad_backpack_blocked_1": "never saw it",
+        "quad_backpack_objblocked_1": "never saw it",
+        "quad_backpack_removed_1": "right",
+        "quad_book_added_1": "never saw it",
+        "quad_bottle_moved_1": "never saw it",
+        "quad_bottle_still_1": "never saw it",
+        "quad_camera_bump_1": "never saw it",
+        "quad_lookalike_1": "never saw it",
+        "woodroom_backpack_blocked_1": "right",
+        "woodroom_backpack_objblocked_1": "right",
+        "woodroom_backpack_removed_1": "right",
+        "woodroom_book_added_1": "right",
+        "woodroom_bottle_moved_1": "right",
+        "woodroom_bottle_still_1": "right",
+        "woodroom_camera_bump_1": "wrong",
+        "woodroom_lookalike_1": "right"
+      }
+    }
+  },
+  "new_objects": {
+    "reported": 3,
+    "correct": 2,
+    "annotated": 3,
+    "precision": 0.6666666666666666,
+    "recall": 0.6666666666666666
+  },
+  "bootstrap_95": {
+    "rules": {
+      "clips right": [
+        4.0,
+        12.0
+      ],
+      "clips right, no other alert": [
+        3.0,
+        11.0
+      ],
+      "macro-F1, all objects": [
+        0.5483884450113279,
+        1.0
+      ],
+      "macro-F1, labeled objects": [
+        0.6575393328776483,
+        1.0
+      ],
+      "false alerts per minute": [
+        0.0,
+        4.815534943853741
+      ]
+    },
+    "gru": {
+      "clips right": [
+        4.0,
+        12.0
+      ],
+      "clips right, no other alert": [
+        3.0,
+        11.0
+      ],
+      "macro-F1, all objects": [
+        0.5391668501816134,
+        1.0
+      ],
+      "macro-F1, labeled objects": [
+        0.681587371005613,
+        1.0
+      ],
+      "false alerts per minute": [
+        0.0,
+        3.4145104634752554
+      ]
+    },
+    "rules - gru": {
+      "clips right": [
+        0.0,
+        0.0
+      ],
+      "clips right, no other alert": [
+        0.0,
+        0.0
+      ],
+      "macro-F1, all objects": [
+        -0.09077150694784536,
+        0.06011867797233576
+      ],
+      "macro-F1, labeled objects": [
+        -0.11292270531400972,
+        0.005320568039141489
+      ],
+      "false alerts per minute": [
+        0.0,
+        1.4722059781329109
+      ]
+    }
+  },
+  "per_clip": {
+    "quad_backpack_blocked_1": {
+      "rules": {
+        "kind": "occluded",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "occluded",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_backpack_objblocked_1": {
+      "rules": {
+        "kind": "occluded",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "occluded",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_backpack_removed_1": {
+      "rules": {
+        "kind": "removed",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "removed",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_book_added_1": {
+      "rules": {
+        "kind": "new",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "new",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_bottle_moved_1": {
+      "rules": {
+        "kind": "moved",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "moved",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_bottle_still_1": {
+      "rules": {
+        "kind": "none",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "none",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_camera_bump_1": {
+      "rules": {
+        "kind": "camera",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "camera",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "quad_lookalike_1": {
+      "rules": {
+        "kind": "look-alike",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "look-alike",
+        "outcome": "never saw it",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_backpack_blocked_1": {
+      "rules": {
+        "kind": "occluded",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "occluded",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_backpack_objblocked_1": {
+      "rules": {
+        "kind": "occluded",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "occluded",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_backpack_removed_1": {
+      "rules": {
+        "kind": "removed",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "removed",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_book_added_1": {
+      "rules": {
+        "kind": "new",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "new",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_bottle_moved_1": {
+      "rules": {
+        "kind": "moved",
+        "outcome": "right",
+        "alerts_on_other_objects": 1
+      },
+      "gru": {
+        "kind": "moved",
+        "outcome": "right",
+        "alerts_on_other_objects": 1
+      }
+    },
+    "woodroom_bottle_still_1": {
+      "rules": {
+        "kind": "none",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "none",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    },
+    "woodroom_camera_bump_1": {
+      "rules": {
+        "kind": "camera",
+        "outcome": "wrong",
+        "alerts_on_other_objects": 1
+      },
+      "gru": {
+        "kind": "camera",
+        "outcome": "wrong",
+        "alerts_on_other_objects": 1
+      }
+    },
+    "woodroom_lookalike_1": {
+      "rules": {
+        "kind": "look-alike",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      },
+      "gru": {
+        "kind": "look-alike",
+        "outcome": "right",
+        "alerts_on_other_objects": 0
+      }
+    }
+  },
+  "frames_per_second": 10.292960332917964
+}

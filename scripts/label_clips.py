@@ -43,6 +43,10 @@ EVENT_STEPS = {
     'new': [
         ('time', 'change_time', 'go to when it FIRST APPEARS, press t'),
         ('box', 'final_', 'once it is in place, press b and drag around it')],
+    # the object stays put; the bump time is kept in change_time so we can see when the camera moved
+    'camera': [
+        ('box', '', 'near the START, press b and drag around the object'),
+        ('time', 'change_time', 'go to when the CAMERA gets bumped, press t')],
 }
 
 WINDOW = 'label clip'

@@ -1,6 +1,6 @@
 '''
 Loads our clip annotations (clips.csv, objects.csv, columns in data/README.md) and turns them into a
-ground-truth state for every frame. event is one of none, moved, removed, occluded, new.
+ground-truth state for every frame. event is one of none, moved, removed, occluded, new, camera.
 '''
 import csv
 import os
@@ -13,7 +13,8 @@ from scene_memory.boxes import box_iou, scale_box
 from scene_memory.config import MOVED, NO_LABEL, NOT_VISIBLE, UNCHANGED
 
 
-EVENTS = ('none', 'moved', 'removed', 'occluded', 'new')
+# camera: nothing moves but someone bumps the camera, so every object should stay unchanged
+EVENTS = ('none', 'moved', 'removed', 'occluded', 'new', 'camera')
 
 
 @dataclass
@@ -122,7 +123,7 @@ def label_at(annotation, time_s):
     if annotation is None:
         return UNCHANGED
     # occluded objects never left, a person standing in front of the bag is exactly what we should not report
-    if annotation.event in ('none', 'occluded'):
+    if annotation.event in ('none', 'occluded', 'camera'):
         return UNCHANGED
     # new objects are graded by the matching stage, not the GRU (proposal: evaluated separately)
     if annotation.event == 'new':

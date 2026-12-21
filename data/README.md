@@ -1,7 +1,7 @@
 # Data format
 
 What's here: labels for our 30 recorded clips, 3 places with 10 clips each (library and lounge indoors, the
-courtyard outdoors). The videos aren't committed (about 500 MB). `clips.csv` expects them in a `clips/` folder
+courtyard outdoors), plus 16 more clips from 2 new places in `fresh/` (see below). The videos aren't committed (about 500 MB). `clips.csv` expects them in a `clips/` folder
 next to the project folder, and the submission zip has 3 of them in `sample_clips/`.
 
 To label a new recording, put it in `data/videos/` and run
@@ -40,12 +40,12 @@ start of the clip.
 |---|---|---|
 | `clip_id`, `object_id` | all | which clip; any name for the object (`bag1`) |
 | `class_name` | all | what it is (`backpack`); for reference, matching does not require the detector to agree |
-| `event` | all | `none`, `moved`, `removed`, `occluded`, or `new` |
+| `event` | all | `none`, `moved`, `removed`, `occluded`, `new`, or `camera` |
 | `x1,y1,x2,y2` | all except `new` | where the object is at the start |
 | `pickup_time` | moved, removed | someone starts carrying it (frames from here until `change_time` are not graded) |
-| `change_time` | moved, removed, new | set down at the new spot / gone from view / first appears |
+| `change_time` | moved, removed, new, camera | set down at the new spot / gone from view / first appears / the stand got bumped |
 | `final_x1..final_y2` | moved, new | where it ends up |
-| `block_start`, `block_end` | occluded | when something is in front of it |
+| `block_start`, `block_end` | occluded | when something (a person or another bag) is in front of it |
 
 Only objects that change need a row. Anything not annotated is assumed to stay where it was. That
 holds because each staged clip contains one planned change. Occluded objects count as **unchanged**,
@@ -55,7 +55,7 @@ Ground truth per frame, from `scene_memory/annotations.py::label_at`:
 
 | event | before `change_time` | `pickup_time`..`change_time` | after |
 |---|---|---|---|
-| none / occluded | unchanged | n/a | unchanged |
+| none / occluded / camera | unchanged | n/a | unchanged |
 | moved | unchanged | not graded | moved |
 | removed | unchanged | not graded | not_visible |
 | new | evaluated by the new-object check, not per frame |
@@ -64,6 +64,26 @@ The proposal planned 64 clips in 8 locations. We recorded 30 in 3: two takes of 
 (bottle left alone, bottle moved, backpack taken, someone in front of the backpack, book added), about 15 s
 each. Six videos don't show what their file name says, so every label was read off the frames. The real mix
 is 6 no change, 5 someone in front, 8 moved, 7 removed, 4 new. Each clip has exactly one row in `objects.csv`.
+
+## `fresh/`: two more places, filmed after we froze everything
+
+16 clips, 8 in each of two places we hadn't filmed: `woodroom` (indoor, a wood-paneled room) and `quad`
+(outdoor, a stone bench in front of a brick building). Same backpack and book as before, but a different bottle
+(a white metal one), which the old detector never saw. Each place has the 5 usual kinds plus 3 new ones:
+
+- `camera_bump`: nothing moves, but someone knocks the phone stand partway through (event `camera`).
+- `lookalike`: two white bottles. In the quad one of them gets moved; in the wood room the second one gets
+  added next to the first. Both bottles have a row.
+- `backpack_objblocked`: a second, pink backpack goes on top of ours for about 7 s, then gets taken away.
+
+The file names here match what happens. The labels were read off gridded frames and 0.25 s contact sheets the
+same way as the first 30. `scripts/fresh_test.py` reads this folder.
+
+## `all/`: all 46 clips together
+
+The first 30 and the 16 fresh ones in one set of files, made by stacking `data/*.csv` and `data/fresh/*.csv`
+(the video paths are one folder deeper). This is what the 5-place cross-validation trains and tests on.
+`all/detector_boxes.csv` comes from `make_detector_labels.py` on these files.
 
 `data/synthetic/` (made by `scripts/make_synthetic_clips.py`) is a working example of both files.
 

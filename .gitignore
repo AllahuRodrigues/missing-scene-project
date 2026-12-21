@@ -12,13 +12,17 @@ data/synthetic/
 *.pt
 *.pkl
 
-# the GRU trained on all 30 recorded clips, small enough to ship so the demo runs without training
+# the demo GRUs, small enough to ship so the demo runs without training
 !models/*.pt
 # fine-tuned detectors are ~75 MB each, rebuilt with scripts/finetune_detector.py instead of committed
 models/detector_*.pt
 *.MOV
 sample_clips/
 
-# the per-fold sequences and GRUs behind the report's Table 4, small enough to ship (about 3 MB)
+# the sequences and GRUs behind every results table, small enough to ship
 !results/**/*.pkl
 !results/**/*.pt
+
+# local Python environments
+.venv/
+venv/

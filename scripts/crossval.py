@@ -20,13 +20,16 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import numpy as np
+
 from scene_memory.config import MOVED, NO_LABEL, NOT_VISIBLE, UNCHANGED
+from scene_memory.metrics import confusion_matrix, count_alerts, macro_f1
 from scene_memory.gru_model import load_checkpoint, predict_sequence
 from scripts.evaluate import evaluate_method, new_object_scores
 from scripts.train_gru import fit
 
 
-EVENTS = ('none', 'occluded', 'moved', 'removed', 'new')
+EVENTS = ('none', 'occluded', 'moved', 'removed', 'new', 'camera', 'look-alike')
 
 
 def parse_args():
@@ -63,36 +66,52 @@ def training_sequences(clips):
     return [(o['features'], o['labels']) for c in clips for o in c['objects'] if (o['labels'] != NO_LABEL).any()]
 
 
+def object_outcome(event, states):
+    '''
+    Whether one labeled object ended the clip in the right state
+
+    Arg(s):
+        event : str its labeled event
+        states : numpy[int] predicted states per frame
+    Returns:
+        bool
+    '''
+    if event == 'new':
+        return True                             # being saved as a new object is the whole job
+    if event in ('none', 'occluded', 'camera'):
+        return bool((states == UNCHANGED).all())
+    if event == 'moved':
+        return bool(states[-1] == MOVED)
+    return bool(states[-1] == NOT_VISIBLE)
+
+
 def clip_story(clip, predict):
     '''
-    Checks whether one clip's changed object ended in the right state
+    Checks whether every labeled object in a clip ended in the right state
 
     Arg(s):
         clip : dict from extract_sequences.py
         predict : function(object dict) -> numpy[int] states per frame
     Returns:
-        str : event type of the clip
+        str : kind of clip, its labeled event, or 'look-alike' when two objects are labeled
         str : 'right', 'wrong', or 'never saw it'
-        int : alerts on unannotated clutter objects
+        int : alerts on unlabeled objects that were there from the start
     '''
-    annotation = clip['annotations'][0]
-    event = annotation['event']
-    target = [o for o in clip['objects'] if o['annotation_id'] == annotation['object_id']]
+    annotations = clip['annotations']
     other_alerts = sum(int((predict(o) != UNCHANGED).any()) for o in clip['objects']
                        if o['annotation_id'] is None and not o['is_new'])
+    # a clip with nothing labeled is a no-change clip, so every saved object has to stay unchanged
+    if not annotations:
+        return 'none', 'right' if other_alerts == 0 else 'wrong', 0
+    kind = 'look-alike' if len(annotations) > 1 else annotations[0]['event']
 
-    if not target:
-        return event, 'never saw it', other_alerts
-    states = predict(target[0])
-    if event == 'new':
-        outcome = 'right'                      # being saved as a new object is the whole job
-    elif event in ('none', 'occluded'):
-        outcome = 'right' if (states == UNCHANGED).all() else 'wrong'
-    elif event == 'moved':
-        outcome = 'right' if states[-1] == MOVED else 'wrong'
-    else:
-        outcome = 'right' if states[-1] == NOT_VISIBLE else 'wrong'
-    return event, outcome, other_alerts
+    outcomes = []
+    for annotation in annotations:
+        target = [o for o in clip['objects'] if o['annotation_id'] == annotation['object_id']]
+        if not target:
+            return kind, 'never saw it', other_alerts
+        outcomes.append(object_outcome(annotation['event'], predict(target[0])))
+    return kind, 'right' if all(outcomes) else 'wrong', other_alerts
 
 
 def story_table(stories):
@@ -164,6 +183,61 @@ def score(clips, predict, pickups=None):
     return result
 
 
+def bootstrap(clips, predicts, n_resamples=2000, seed=480):
+    '''
+    95% intervals from resampling whole clips, the same resampled clips for every method
+
+    Arg(s):
+        clips : list[dict]
+        predicts : dict method name -> function(clip, object) -> numpy[int]
+        n_resamples : int
+        seed : int
+    Returns:
+        dict : method (and 'rules - gru') -> measure -> [low, high]
+    '''
+    # every measure is a sum over clips (confusion matrices, alert counts, minutes), so add up per-clip parts
+    parts = {}
+    for name, predict in predicts.items():
+        rows = []
+        for clip in clips:
+            changed = any(a['event'] in ('moved', 'removed', 'new') for a in clip['annotations'])
+            cm_all, cm_labeled, alerts = np.zeros((3, 3), np.int64), np.zeros((3, 3), np.int64), 0
+            for obj in clip['objects']:
+                states = predict(clip, obj)
+                matrix = confusion_matrix(obj['labels'], states)
+                cm_all += matrix
+                if obj['annotation_id'] is not None:
+                    cm_labeled += matrix
+                if not changed:
+                    alerts += count_alerts(states)
+            _, outcome, others = clip_story(clip, lambda o, c=clip: predict(c, o))
+            rows.append((cm_all, cm_labeled, alerts, 0.0 if changed else clip['duration'] / 60.0,
+                         outcome == 'right', outcome == 'right' and others == 0))
+        parts[name] = rows
+
+    rng = np.random.default_rng(seed)
+    samples = {name: {m: [] for m in ('clips right', 'clips right, no other alert', 'macro-F1, all objects',
+                                      'macro-F1, labeled objects', 'false alerts per minute')} for name in predicts}
+    for _ in range(n_resamples):
+        picks = rng.integers(0, len(clips), len(clips))
+        for name, rows in parts.items():
+            chosen = [rows[k] for k in picks]
+            minutes = sum(r[3] for r in chosen)
+            values = samples[name]
+            values['clips right'].append(sum(r[4] for r in chosen))
+            values['clips right, no other alert'].append(sum(r[5] for r in chosen))
+            values['macro-F1, all objects'].append(macro_f1(sum(r[0] for r in chosen)))
+            values['macro-F1, labeled objects'].append(macro_f1(sum(r[1] for r in chosen)))
+            values['false alerts per minute'].append(sum(r[2] for r in chosen) / minutes if minutes else np.nan)
+
+    interval = lambda v: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))]
+    result = {name: {m: interval(v) for m, v in values.items()} for name, values in samples.items()}
+    if 'rules' in samples and 'gru' in samples:
+        result['rules - gru'] = {m: interval(np.array(samples['rules'][m]) - np.array(samples['gru'][m]))
+                                 for m in samples['rules']}
+    return result
+
+
 def load_folds(sequences_dir, fold_sequences):
     '''
     Loads the clips to test, each from the folder made by a detector that never saw its location
@@ -230,6 +304,9 @@ def run(clips, fold_clips, hyper, out_dir, gru_dir='', verbose=True, pickups=Non
                                                                obj['features']), pickups),
     }}
     results['new_objects'] = new_object_scores(clips)
+    results['bootstrap_95'] = bootstrap(clips, {
+        'rules': lambda clip, obj: obj['rule_states'],
+        'gru': lambda clip, obj: predict_sequence(model_for_location[clip['location']], obj['features'])})
     frames = sum(c['n_frames'] for c in clips)
     seconds = sum(c['seconds_processing'] for c in clips)
     results['frames_per_second'] = frames / seconds if seconds else None
@@ -259,14 +336,17 @@ def main():
 
 
 def markdown(results):
-    lines = ['| method | clips right | ' + ' | '.join(EVENTS) + ' | never saw it | per-frame macro-F1 | '
-             'false alerts / min | mean delay (s) |', '|---' * (6 + len(EVENTS)) + '|']
+    # only the clip kinds this data has, so the old 30 clips don't show empty camera / look-alike columns
+    first = next(iter(results['methods'].values()))['stories']
+    events = [e for e in EVENTS if first[e]['clips'] > 0]
+    lines = ['| method | clips right | ' + ' | '.join(events) + ' | never saw it | per-frame macro-F1 | '
+             'false alerts / min | mean delay (s) |', '|---' * (6 + len(events)) + '|']
     for name, r in results['methods'].items():
         s, f = r['stories'], r['frames']
         rate, delay = f['false_alerts_per_minute'], f['mean_delay_s']
         lines.append('| {} | {}/{} | {} | {} | {:.3f} | {} | {} |'.format(
             name, s['all']['right'], s['all']['clips'],
-            ' | '.join('{}/{}'.format(s[e]['right'], s[e]['clips']) for e in EVENTS),
+            ' | '.join('{}/{}'.format(s[e]['right'], s[e]['clips']) for e in events),
             s['all']['never_saw_it'], f['macro_f1'],
             '-' if rate is None else '{:.2f}'.format(rate), '-' if delay is None else '{:.2f}'.format(delay)))
     lines.append('')
@@ -285,6 +365,11 @@ def markdown(results):
     for name, r in results['methods'].items():
         lines.append('{} macro-F1 by test location: {}'.format(name, ', '.join(
             '{} {:.2f}'.format(k, v) for k, v in r['macro_f1_by_location'].items())))
+    if 'bootstrap_95' in results:
+        lines.append('95% intervals from resampling clips (2000 resamples):')
+        for name, measures in results['bootstrap_95'].items():
+            lines.append('  {}: {}'.format(name, '; '.join(
+                '{} [{:.2f}, {:.2f}]'.format(m, lo, hi) for m, (lo, hi) in measures.items())))
     lines.append('new objects: {}'.format(results['new_objects']))
     lines.append('processing speed: {:.1f} frames/s'.format(results['frames_per_second'] or 0))
     return '\n'.join(lines) + '\n'

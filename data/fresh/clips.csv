@@ -1,0 +1,17 @@
+clip_id,video,location,setting,split
+woodroom_bottle_still_1,../../../clips/woodroom_bottle_still_1.MOV,woodroom,indoor,test
+woodroom_bottle_moved_1,../../../clips/woodroom_bottle_moved_1.MOV,woodroom,indoor,test
+woodroom_backpack_removed_1,../../../clips/woodroom_backpack_removed_1.MOV,woodroom,indoor,test
+woodroom_backpack_blocked_1,../../../clips/woodroom_backpack_blocked_1.MOV,woodroom,indoor,test
+woodroom_book_added_1,../../../clips/woodroom_book_added_1.MOV,woodroom,indoor,test
+woodroom_camera_bump_1,../../../clips/woodroom_camera_bump_1.MOV,woodroom,indoor,test
+woodroom_lookalike_1,../../../clips/woodroom_lookalike_1.MOV,woodroom,indoor,test
+woodroom_backpack_objblocked_1,../../../clips/woodroom_backpack_objblocked_1.MOV,woodroom,indoor,test
+quad_bottle_still_1,../../../clips/quad_bottle_still_1.MOV,quad,outdoor,test
+quad_bottle_moved_1,../../../clips/quad_bottle_moved_1.MOV,quad,outdoor,test
+quad_backpack_removed_1,../../../clips/quad_backpack_removed_1.MOV,quad,outdoor,test
+quad_backpack_blocked_1,../../../clips/quad_backpack_blocked_1.MOV,quad,outdoor,test
+quad_book_added_1,../../../clips/quad_book_added_1.MOV,quad,outdoor,test
+quad_camera_bump_1,../../../clips/quad_camera_bump_1.MOV,quad,outdoor,test
+quad_lookalike_1,../../../clips/quad_lookalike_1.MOV,quad,outdoor,test
+quad_backpack_objblocked_1,../../../clips/quad_backpack_objblocked_1.MOV,quad,outdoor,test
