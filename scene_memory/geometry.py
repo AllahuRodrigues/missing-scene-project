@@ -1,7 +1,7 @@
 '''
-Point transforms, affine least squares and RANSAC from my Assignment 02 (lectures 9 and 11), not OpenCV.
-Affine, not homography: on 639 matches from a still camera the A02 homography fit gave a 138 px shift,
-since A.T A mixes x' * x (~10^5) with 1s and its smallest eigenvector ends up as rounding error.
+Point transforms, affine and homography fits, and RANSAC from my Assignment 02 (lectures 9 and 11), not OpenCV.
+The A02 homography broke on raw pixels (a 138 px shift on a still camera), since A.T A mixes x' * x (~10^5)
+with 1s. Normalizing the points first (Hartley) fixes that, so the camera check uses a homography again.
 '''
 import numpy as np
 
@@ -74,6 +74,66 @@ def estimate_affine(source_points, destination_points):
                      [0.0, 0.0, 1.0]])
 
 
+def normalize_points(points):
+    '''
+    Similarity transform that moves points to mean 0 and mean distance sqrt(2) from the origin (Hartley)
+
+    Arg(s):
+        points : numpy[float64]
+            N x 2 coordinates
+    Returns:
+        numpy[float64] : 3 x 3 normalizing transform
+    '''
+    center = points.mean(axis=0)
+    mean_distance = np.linalg.norm(points - center, axis=1).mean()
+    # every point on one spot has no scale to fix, so leave it alone instead of dividing by 0
+    scale = np.sqrt(2.0) / mean_distance if mean_distance > EPS else 1.0
+    return np.array([[scale, 0.0, -scale * center[0]],
+                     [0.0, scale, -scale * center[1]],
+                     [0.0, 0.0, 1.0]])
+
+
+def estimate_homography(source_points, destination_points):
+    '''
+    Estimates a homography with the A02 direct linear transform, on normalized points
+
+    Arg(s):
+        source_points, destination_points : numpy[float64]
+            N x 2 finite paired coordinates in (x, y) order, N >= 4
+    Returns:
+        numpy[float64] : 3 x 3 source-to-destination homography with H[2, 2] = 1
+    '''
+    source_points = np.asarray(source_points, dtype=np.float64)
+    destination_points = np.asarray(destination_points, dtype=np.float64)
+
+    # with every coordinate near 1 the entries of A are all about the same size, so A.T A stays well conditioned
+    T_source = normalize_points(source_points)
+    T_destination = normalize_points(destination_points)
+    source = transform_points(source_points, T_source)
+    destination = transform_points(destination_points, T_destination)
+
+    x, y = source[:, 0], source[:, 1]
+    x_prime, y_prime = destination[:, 0], destination[:, 1]
+    zeros, ones = np.zeros(len(x)), np.ones(len(x))
+
+    # two rows per pair, same as lecture 9
+    A = np.zeros((2 * len(x), 9))
+    A[0::2] = np.column_stack([x, y, ones, zeros, zeros, zeros, -x_prime * x, -x_prime * y, -x_prime])
+    A[1::2] = np.column_stack([zeros, zeros, zeros, x, y, ones, -y_prime * x, -y_prime * y, -y_prime])
+
+    # H is only defined up to scale, so take the unit h that makes |A h| smallest: eigenvector of A.T A
+    # with the smallest eigenvalue (eigh sorts them going up)
+    _, eigenvectors = np.linalg.eigh(A.T @ A)
+    H_normalized = eigenvectors[:, 0].reshape(3, 3)
+
+    # undo both normalizations so H works on pixels again
+    H = np.linalg.inv(T_destination) @ H_normalized @ T_source
+    # H[2, 2] near 0 means the fit is degenerate (e.g. 3 of the 4 points on a line), so no rescaling
+    if abs(H[2, 2]) > EPS:
+        H = H / H[2, 2]
+    return H
+
+
 def reprojection_errors(source_points, destination_points, h):
     '''
     Computes forward Euclidean reprojection errors
@@ -95,14 +155,17 @@ def reprojection_errors(source_points, destination_points, h):
     return errors
 
 
-def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations=200, seed=480):
+def ransac(source_points, destination_points, fit, sample_size, threshold=3.0, n_iterations=200, seed=480):
     '''
-    Estimates an affine transform from noisy matches even when some of them are wrong (lecture 11);
-    same loop as my A02 ransac_homography with the affine fit swapped in
+    Fits a transform to noisy matches even when some of them are wrong (lecture 11), my A02 loop
 
     Arg(s):
         source_points, destination_points : numpy[float64]
-            N x 2 observed point pairs, N >= 3
+            N x 2 observed point pairs, N >= sample_size
+        fit : function(source, destination) -> 3 x 3 matrix
+            estimate_affine or estimate_homography
+        sample_size : int
+            fewest pairs that pin down the transform: 3 for affine (6 dof), 4 for a homography (8 dof)
         threshold : float
             positive inlier threshold in destination pixels
         n_iterations : int
@@ -110,7 +173,7 @@ def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations
         seed : int
             random seed for repeatable sampling
     Returns:
-        numpy[float64] : 3 x 3 refitted source-to-destination affine matrix
+        numpy[float64] : 3 x 3 refitted source-to-destination matrix
         numpy[bool] : N inlier flags evaluated under the returned matrix
     '''
     source_points = np.asarray(source_points, dtype=np.float64)
@@ -123,11 +186,10 @@ def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations
     best_inliers = np.zeros(n_points, dtype=bool)
     best_h = np.eye(3)
 
-    # 3 is the fewest pairs that pin down an affine transform (6 dof, 2 equations each), and fewer picks
-    # means a better shot that every one of them is an inlier
+    # the fewest pairs per sample gives the best shot that every one of them is an inlier
     for _ in range(n_iterations):
-        sample = rng.choice(n_points, size=3, replace=False)
-        h_candidate = estimate_affine(source_points[sample], destination_points[sample])
+        sample = rng.choice(n_points, size=sample_size, replace=False)
+        h_candidate = fit(source_points[sample], destination_points[sample])
         inliers = reprojection_errors(source_points, destination_points, h_candidate) < threshold
 
         # strictly more, so on a tie the earlier candidate stays
@@ -136,10 +198,18 @@ def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations
             best_inliers = inliers
             best_h = h_candidate
 
-    # the winner only used 3 pairs, refitting on all of its inliers averages the noise out
-    if best_count >= 3:
-        best_h = estimate_affine(source_points[best_inliers], destination_points[best_inliers])
+    # the winner only used a few pairs, refitting on all of its inliers averages the noise out
+    if best_count >= sample_size:
+        best_h = fit(source_points[best_inliers], destination_points[best_inliers])
 
     inliers_final = reprojection_errors(source_points, destination_points, best_h) < threshold
 
     return best_h, inliers_final
+
+
+def ransac_affine(source_points, destination_points, threshold=3.0, n_iterations=200, seed=480):
+    return ransac(source_points, destination_points, estimate_affine, 3, threshold, n_iterations, seed)
+
+
+def ransac_homography(source_points, destination_points, threshold=3.0, n_iterations=200, seed=480):
+    return ransac(source_points, destination_points, estimate_homography, 4, threshold, n_iterations, seed)

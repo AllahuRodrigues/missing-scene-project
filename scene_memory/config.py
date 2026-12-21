@@ -86,7 +86,10 @@ class Config:
     sift_features: int = 1000
     # 3 px as in my assignment 02
     ransac_threshold: float = 3.0
-    # lecture 11's T = log(1-p) / log(1-(1-e)^s) gives 19 for p = 0.99, 40% outliers, s = 3;
+    # a bump mostly rotates the phone, and a rotating camera is exactly a homography (lecture 9); on our
+    # wood-room bump the affine fit was 55 px off and the homography 2 px. 'affine' is the old model
+    camera_model: str = 'homography'
+    # lecture 11's T = log(1-p) / log(1-(1-e)^s) gives 33 for p = 0.99, 40% outliers, s = 4;
     # 200 leaves a wide margin and still takes a few ms
     ransac_iterations: int = 200
     # fewer inliers than this and the transform is a guess, so the frame is marked camera uncertain

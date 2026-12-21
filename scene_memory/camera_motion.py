@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from scene_memory.geometry import ransac_affine, transform_points
+from scene_memory.geometry import ransac_affine, ransac_homography, transform_points
 
 
 @dataclass
@@ -102,9 +102,9 @@ class CameraMotionChecker:
                                     dtype=np.float64)
 
         # RANSAC because matches on moved objects or passing people disagree with the background and drop out
-        transform, inliers = ransac_affine(current_points, reference_points,
-                                           threshold=self.config.ransac_threshold,
-                                           n_iterations=self.config.ransac_iterations)
+        fit = ransac_homography if self.config.camera_model == 'homography' else ransac_affine
+        transform, inliers = fit(current_points, reference_points,
+                                 threshold=self.config.ransac_threshold, n_iterations=self.config.ransac_iterations)
         n_inliers = int(inliers.sum())
         if n_inliers < self.config.min_inliers:
             return CameraCheck(identity, ok=False, moved=False, n_inliers=n_inliers)

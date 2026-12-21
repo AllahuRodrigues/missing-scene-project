@@ -1,7 +1,8 @@
 import numpy as np
 
 from scene_memory.boxes import box_iou, center_shift_ratio, transform_box
-from scene_memory.geometry import estimate_affine, ransac_affine, transform_points
+from scene_memory.geometry import (estimate_affine, estimate_homography, ransac_affine, ransac_homography,
+                                   transform_points)
 
 
 def test_iou_matches_practice_quiz():
@@ -42,6 +43,33 @@ def test_affine_fit_stays_accurate_on_many_noisy_pixel_matches():
     # judged the way the camera check judges it: how far would the image corners move?
     corners = np.array([[0, 0], [639, 0], [639, 479], [0, 479]], dtype=np.float64)
     assert np.linalg.norm(transform_points(corners, T) - corners, axis=1).max() < 1.0
+
+
+def test_homography_recovered_from_four_points():
+    H_true = np.array([[1.02, 0.03, 40.0], [-0.02, 0.99, -15.0], [2e-4, -1e-4, 1.0]])
+    source = np.array([[10, 10], [600, 20], [590, 340], [20, 330]], dtype=np.float64)
+    assert np.allclose(estimate_homography(source, transform_points(source, H_true)), H_true, atol=1e-8)
+
+
+def test_normalized_homography_stays_accurate_on_many_noisy_pixel_matches():
+    # the same case that broke our first homography on raw pixels; normalizing the points fixes it
+    rng = np.random.default_rng(1)
+    source = rng.uniform(0, 640, (600, 2))
+    destination = source + rng.normal(0, 0.5, source.shape)
+    H = estimate_homography(source, destination)
+    corners = np.array([[0, 0], [639, 0], [639, 479], [0, 479]], dtype=np.float64)
+    assert np.linalg.norm(transform_points(corners, H) - corners, axis=1).max() < 1.0
+
+
+def test_ransac_homography_ignores_outliers():
+    rng = np.random.default_rng(0)
+    H_true = np.array([[0.98, 0.02, 30.0], [-0.01, 1.01, 12.0], [1e-4, 5e-5, 1.0]])
+    source = rng.uniform(0, 600, (60, 2))
+    destination = transform_points(source, H_true)
+    destination[:20] = rng.uniform(0, 600, (20, 2))
+    H, inliers = ransac_homography(source, destination, threshold=1.0, n_iterations=200)
+    assert inliers[20:].all() and not inliers[:20].any()
+    assert np.allclose(H, H_true, atol=1e-6)
 
 
 def test_transform_box_translation():
