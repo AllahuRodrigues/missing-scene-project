@@ -58,25 +58,29 @@ The demo should print `moved` around 6.4 s, `new object` around 9.9 s, and `not 
 write `outputs/demo/annotated.mp4` and `outputs/demo/summary.png`. The first run downloads the pretrained
 detector (74 MB) and ResNet18 (45 MB) from PyTorch.
 
-Five of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
-`models/detector_five_places.pt`; they're too big for git):
+Four of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
+`models/detector_five_places.pt`; they're too big for git). Gradescope caps a file at 100 MB, so the clips are
+shrunk to 960x540 mp4s; the pipeline works at 640 wide anyway.
 
 ```bash
-python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.MOV --detector-checkpoint models/detector_five_places.pt --out-dir outputs/demo_blocked
+python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.mp4 --detector-checkpoint models/detector_five_places.pt --out-dir outputs/demo_blocked
 ```
 
 Murad sits in front of the backpack for about 7 seconds and nothing gets reported, which is right. Swap in
-the other four the same way:
+the other three the same way:
 
-- `sample_clips/lounge_bottle_still_1.MOV`: the bottle gets moved, reported at 8.4 s.
-- `sample_clips/library_backpack_removed_1.MOV`: the backpack gets taken, not visible at 7.8 s.
-- `sample_clips/woodroom_camera_bump_1.MOV`: Murad knocks the stand, nothing gets reported, which is right.
-- `sample_clips/quad_lookalike_1.MOV`: two white bottles, the right one gets moved, reported at 9.2 s while
-  its twin stays unchanged.
+- `sample_clips/lounge_bottle_still_1.mp4`: Murad moves the bottle, reported at 8.4 s.
+- `sample_clips/library_backpack_removed_1.mp4`: Murad takes the backpack, not visible at 7.9 s.
+- `sample_clips/quad_lookalike_1.mp4`: two white bottles, Murad moves the right one, reported at 9.1 s while its
+  twin stays unchanged.
 
-Add `--method gru --checkpoint models/gru_five_places.pt` for the GRU's answers (the look-alike move at 7.8 s).
+Add `--method gru --checkpoint models/gru_five_places.pt` for the GRU's answers (the look-alike move at 7.9 s).
 Without a GPU the demo is slower (about 1.2 s a frame on an M1 Max CPU) but works the same. These two models
-trained on all 46 clips, these five included, so this shows the system working, not a held-out test.
+trained on all 46 clips, these four included, so this shows the system working, not a held-out test.
+
+The camera-bump clip isn't in the zip: re-encoded to fit, it picks up a fake "new backpack" after the bump that
+the original phone video doesn't, so run it from the Drive videos below (`woodroom_camera_bump_1.MOV`, nothing
+gets reported). That clip sits close to the edge, which matches the extra alerts it gets in the five-place test.
 
 To get the report's main table (Table 4) back from the object sequences and GRUs we saved for each fold, no
 videos needed, in under a minute:
