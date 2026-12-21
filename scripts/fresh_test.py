@@ -65,7 +65,8 @@ def main():
     # scoring saved sequences only needs the GRU, not the 76 MB detector
     for path in ([args.gru] if args.skip_extract else [args.detector_checkpoint, args.gru]):
         if not os.path.exists(path):
-            sys.exit('missing {}'.format(path))
+            sys.exit('missing {}. To score the saved sequences instead, no videos or detector needed: '
+                     'python scripts/fresh_test.py --skip-extract --sequences-dir results/fresh_frozen/sequences'.format(path))
 
     clips = load_clips(clips_path)
     annotations = load_object_annotations(objects_path) if os.path.exists(objects_path) else {}
