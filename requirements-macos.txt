@@ -1,0 +1,8 @@
+# Tested on macOS 13, Apple silicon, Python 3.12. See RUN_MACOS.md.
+# Upstream torch 2.14.1 / torchvision 0.29.1 require macOS 14 or newer.
+numpy==2.5.4
+opencv-contrib-python==5.0.0.93
+scikit-image==0.26.0
+torch==2.11.0
+torchvision==0.26.0
+pytest==9.1.1

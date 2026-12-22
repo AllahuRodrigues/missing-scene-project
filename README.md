@@ -36,6 +36,9 @@ the one Murad-in-front clip the GRU gets wrong.*
 
 Python 3.12, from inside this folder. Every command below was run on a fresh copy before submitting.
 
+On **macOS 13 with Apple silicon**, use the [Mac setup instructions](RUN_MACOS.md) and
+`requirements-macos.txt` instead. The PyTorch versions in `requirements.txt` require macOS 14 or newer.
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -61,6 +64,12 @@ detector (74 MB) and ResNet18 (45 MB) from PyTorch.
 Four of our real clips and the fine-tuned detector are in the submission zip (`sample_clips/`,
 `models/detector_five_places.pt`; they're too big for git). Gradescope caps a file at 100 MB, so the clips are
 shrunk to 960x540 mp4s; the pipeline works at 640 wide anyway.
+
+[Download the trained detector and sample clips (submission ZIP)](https://drive.google.com/file/d/1KKk5Sx6kpPZFRKlBIEawhjExol3WtQit/view).
+If you cloned GitHub or downloaded a source-only ZIP, extract that package and copy
+`models/detector_five_places.pt` and the `sample_clips/` folder into this project folder before running the
+real-video examples below. The separate folder containing all 46 clips contains the videos, not the trained
+detector. The synthetic demo above uses pretrained weights and does not need this fine-tuned model.
 
 ```bash
 python scripts/run_demo.py --video sample_clips/courtyard_backpack_blocked_1.mp4 --detector-checkpoint models/detector_five_places.pt --out-dir outputs/demo_blocked
@@ -398,6 +407,9 @@ We used Python 3.12. The first run downloads pretrained weights from PyTorch int
 default MobileNet Faster R-CNN (74 MB) and ResNet18 (45 MB). A GPU gets used when there is one. On an
 M-series Mac the detector runs about 5x faster on `mps` than on the CPU (71 ms vs 356 ms a frame).
 
+For **macOS 13 on Apple silicon**, follow [RUN_MACOS.md](RUN_MACOS.md). It uses the tested
+`requirements-macos.txt` dependency versions and runs the demo with `--device cpu`.
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -448,8 +460,9 @@ Everything lands in `outputs/demo/`: `annotated.mp4`, `summary.png`, `states.csv
 frame), and `events.csv` (only the changes). Add `--no-camera-check` if the camera is fixed, and
 `--method gru --checkpoint models/gru_five_places.pt` to show the GRU's answers instead of the rules. That
 checkpoint is the GRU trained on all 46 of our clips, so it works without training anything. On our objects,
-add `--detector-checkpoint models/detector_five_places.pt` (in the submission zip; on GitHub you rebuild it,
-see below).
+add `--detector-checkpoint models/detector_five_places.pt`. Download it from the
+[submission ZIP](https://drive.google.com/file/d/1KKk5Sx6kpPZFRKlBIEawhjExol3WtQit/view)
+and copy it into `models/`, or rebuild it with the fine-tuning instructions below.
 
 ## Label the clips
 
