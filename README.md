@@ -94,14 +94,15 @@ stricter counts (20/30 and 15/30) and the labeled-objects-only macro-F1 (0.970 a
 `--gru-dir` and it trains the three GRUs again first, which gives the same numbers on our machine.
 
 Redoing everything from the videos needs the videos in a `clips/` folder next to this one. They're too big
-for git, so they're on Google Drive:
+for git, so all 46 clips from the five places are together on Google Drive:
 
-- the first 30 clips: https://drive.google.com/file/d/1cgWKeDHBOmCzMlMkYsTZs_WEu04sgrRa/view
-- the 16 new clips: https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS?usp=sharing
+[Download all 46 clips](https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS)
 
-Unzip both into `clips/`. The 16 new ones come straight off the phone as `IMG_3346.MOV` and so on, so rename them
-with the table in [Labeling more places](#labeling-more-places). Without the videos those scripts stop with a
-message saying what's missing.
+This folder includes the original 30 library, lounge, and courtyard clips plus the 16 wood-room and quad
+clips. Download them and place all video files directly in `clips/`, extracting any downloaded zip first.
+The filenames should match `data/clips.csv` and `data/fresh/clips.csv`. If any copies still have phone names
+such as `IMG_3346.MOV`, use the table in [Labeling more places](#labeling-more-places) to rename them.
+Without the videos those scripts stop with a message saying what's missing.
 
 ## What you see when it runs
 
@@ -636,8 +637,9 @@ The first prints 8/16 for both methods, the second 44/46. Swap `sequences5_zoom`
 
 ### Labeling more places
 
-Our 16 new clips came off the phone with camera names. This is which is which (the `.MOV` or `.mov`
-extension doesn't matter on macOS, but rename to `.MOV` on Linux):
+For copies of the 16 new clips that still have their original phone names, this table maps them to the
+filenames expected by the project. Clips already using the names on the right need no renaming. Use the
+`.MOV` extension shown below for compatibility with Linux:
 
 | phone file | name in `data/fresh/clips.csv` |
 |---|---|

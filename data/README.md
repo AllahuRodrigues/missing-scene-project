@@ -1,8 +1,10 @@
 # Data format
 
 What's here: labels for our 30 recorded clips, 3 places with 10 clips each (library and lounge indoors, the
-courtyard outdoors), plus 16 more clips from 2 new places in `fresh/` (see below). The videos aren't committed (about 500 MB). `clips.csv` expects them in a `clips/` folder
-next to the project folder, and the submission zip has 3 of them in `sample_clips/`.
+courtyard outdoors), plus 16 more clips from 2 new places in `fresh/` (see below). The videos aren't committed.
+[Download all 46 clips from Google Drive](https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS).
+Place all video files directly in a `clips/` folder next to the project folder, with the filenames expected
+by `clips.csv` and `fresh/clips.csv`. Extract any downloaded zip first.
 
 To label a new recording, put it in `data/videos/` and run
 
