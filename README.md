@@ -65,7 +65,7 @@ Four of our real clips and the fine-tuned detector are in the submission zip (`s
 `models/detector_five_places.pt`; they're too big for git). Gradescope caps a file at 100 MB, so the clips are
 shrunk to 960x540 mp4s; the pipeline works at 640 wide anyway.
 
-[Download the trained detector and sample clips (submission ZIP)](https://drive.google.com/file/d/1KKk5Sx6kpPZFRKlBIEawhjExol3WtQit/view).
+[Download the trained detector and sample clips (submission ZIP)](https://drive.google.com/file/d/1Vw1uuZxrJppDpAAFHcQHWLWjMTCfzwGW/view).
 If you cloned GitHub or downloaded a source-only ZIP, extract that package and copy
 `models/detector_five_places.pt` and the `sample_clips/` folder into this project folder before running the
 real-video examples below. The separate folder containing all 46 clips contains the videos, not the trained
@@ -462,7 +462,7 @@ frame), and `events.csv` (only the changes). Add `--no-camera-check` if the came
 `--method gru --checkpoint models/gru_five_places.pt` to show the GRU's answers instead of the rules. That
 checkpoint is the GRU trained on all 46 of our clips, so it works without training anything. On our objects,
 add `--detector-checkpoint models/detector_five_places.pt`. Download it from the
-[submission ZIP](https://drive.google.com/file/d/1KKk5Sx6kpPZFRKlBIEawhjExol3WtQit/view)
+[submission ZIP](https://drive.google.com/file/d/1Vw1uuZxrJppDpAAFHcQHWLWjMTCfzwGW/view)
 and copy it into `models/`, or rebuild it with the fine-tuning instructions below.
 
 ## Label the clips

@@ -43,7 +43,7 @@ python scripts/run_demo.py --video /path/to/video.MOV --device cpu --out-dir out
 
 This command uses the stock pretrained detector. To use the detector fine-tuned
 on the project's backpack, bottle, and book, download the
-[submission ZIP containing the detector and sample clips](https://drive.google.com/file/d/1KKk5Sx6kpPZFRKlBIEawhjExol3WtQit/view),
+[submission ZIP containing the detector and sample clips](https://drive.google.com/file/d/1Vw1uuZxrJppDpAAFHcQHWLWjMTCfzwGW/view),
 extract it, and copy `models/detector_five_places.pt` and `sample_clips/` into the
 project folder. Then run:
 
