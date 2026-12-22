@@ -18,7 +18,7 @@ python scripts/label_clips.py --video ../clips/<clip>.MOV --location <place> --s
 which fills in the CSV files below for you (`--setting` and `--split` only the first time for a location).
 In the video window: a / d step one frame, j / l jump one second, space plays, b draws a box (drag, then
 Enter), t marks the time, q quits without saving. You type the object's name, what it is, and what happens
-to it in the terminal. The clip id is the video's file name, so name files like `library_bag_moved_1.mp4`.
+to it in the terminal. The clip id is the video's file name, so name files like `library_bottle_moved_1.MOV`.
 
 The script writes three files:
 
@@ -33,7 +33,7 @@ start of the clip.
 
 | column | meaning |
 |---|---|
-| `clip_id` | unique name, e.g. `library_bag_moved_1` |
+| `clip_id` | unique name, e.g. `library_bottle_moved_1` |
 | `video` | path to the video, relative to this CSV |
 | `location` | `library`, `lounge`, or `courtyard` |
 | `setting` | `indoor` or `outdoor` |
