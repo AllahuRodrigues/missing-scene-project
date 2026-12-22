@@ -105,10 +105,11 @@ stricter counts (20/30 and 15/30) and the labeled-objects-only macro-F1 (0.970 a
 Redoing everything from the videos needs the videos in a `clips/` folder next to this one. They're too big
 for git, so all 46 clips from the five places are together on Google Drive:
 
-[Download all 46 clips](https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS)
+- [View all 46 clips (Google Drive folder)](https://drive.google.com/drive/folders/1ZvUKFGhJjsPT0F0pjB2_QZYFP0rJFBma)
+- [Download all 46 clips (ZIP)](https://drive.google.com/file/d/1vY2h8U8J_i8dHFxJ-548QywqczZJzGCg/view?usp=drive_link)
 
-This folder includes the original 30 library, lounge, and courtyard clips plus the 16 wood-room and quad
-clips. Download them and place all video files directly in `clips/`, extracting any downloaded zip first.
+Both contain the original 30 library, lounge, and courtyard clips plus the 16 wood-room and quad clips.
+Download them and place all video files directly in `clips/`, extracting the ZIP first if using that option.
 The filenames should match `data/clips.csv` and `data/fresh/clips.csv`. If any copies still have phone names
 such as `IMG_3346.MOV`, use the table in [Labeling more places](#labeling-more-places) to rename them.
 Without the videos those scripts stop with a message saying what's missing.

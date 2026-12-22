@@ -2,7 +2,10 @@
 
 What's here: labels for our 30 recorded clips, 3 places with 10 clips each (library and lounge indoors, the
 courtyard outdoors), plus 16 more clips from 2 new places in `fresh/` (see below). The videos aren't committed.
-[Download all 46 clips from Google Drive](https://drive.google.com/drive/folders/1dNCTog2OMIsWKfBAudPGmMiy9JC3nXFS).
+
+- [View all 46 clips (Google Drive folder)](https://drive.google.com/drive/folders/1ZvUKFGhJjsPT0F0pjB2_QZYFP0rJFBma)
+- [Download all 46 clips (ZIP)](https://drive.google.com/file/d/1vY2h8U8J_i8dHFxJ-548QywqczZJzGCg/view?usp=drive_link)
+
 Place all video files directly in a `clips/` folder next to the project folder, with the filenames expected
 by `clips.csv` and `fresh/clips.csv`. Extract any downloaded zip first.
 
