@@ -9,10 +9,10 @@ courtyard outdoors), plus 16 more clips from 2 new places in `fresh/` (see below
 Place all video files directly in a `clips/` folder next to the project folder, with the filenames expected
 by `clips.csv` and `fresh/clips.csv`. Extract any downloaded zip first.
 
-To label a new recording, put it in `data/videos/` and run
+To label a new recording, put it in `../clips/` and run
 
 ```bash
-python scripts/label_clips.py --video data/videos/<clip>.mp4 --location <place> --setting indoor --split train
+python scripts/label_clips.py --video ../clips/<clip>.MOV --location <place> --setting indoor --split train
 ```
 
 which fills in the CSV files below for you (`--setting` and `--split` only the first time for a location).

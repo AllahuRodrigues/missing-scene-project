@@ -138,7 +138,7 @@ Every frame goes through the same steps:
    homography with RANSAC (lectures 9 and 11), using our own code from Assignment 02 plus Hartley's point
    normalization. A bump mostly rotates the phone, and a homography models a rotating camera. Keypoints
    inside object boxes are left out, since the objects are the things that might move on their own.
-3. **Describe each object.** Each crop goes through ResNet18 (lectures 12 and 13, same network as Exercise 05)
+3. **Describe each object.** Each crop goes through ResNet18 (lectures 12 and 13, same network as Assignment 03)
    to get a 512-number description of how it looks.
 4. **Match against memory.** A detection is the same object if its box overlaps where we last saw it (IoU),
    or if it's somewhere else but looks the same (appearance similarity). That second case is what catches
@@ -471,7 +471,7 @@ One command per recording. It opens the video, asks in the terminal what happens
 walks you through marking the boxes and times right on the video.
 
 ```bash
-python scripts/label_clips.py --video data/videos/library_bag_moved_1.mp4 --location library --setting indoor --split train
+python scripts/label_clips.py --video ../clips/library_backpack_removed_1.MOV --location library --setting indoor --split train
 ```
 
 `--setting` and `--split` are only needed the first time you use a location. After that the script
